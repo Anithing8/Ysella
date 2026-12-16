@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Ysella</title>
+<script>if(/[?&]assist=1/.test(location.search))document.documentElement.className+=' assist'</script>
+<style id="splash-css">
+/* Opening: flat dark ground, the logo settles in, the wordmark tightens into place, a short rule draws under it. One sequence, no loops. */
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#111110;color:#efede7;transition:opacity .5s ease,visibility .5s}
+#splash.out{opacity:0;visibility:hidden;pointer-events:none}
+#splash img{width:104px;height:104px;border-radius:50%;display:block;animation:sin 1s cubic-bezier(.2,.7,.2,1) both}
+#splash .wm{font:600 2.25rem/1 "Noto Serif","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;margin:28px 0 0;color:#efede7;animation:swm 1.3s cubic-bezier(.2,.7,.2,1) .35s both}
+#splash .ln{height:1px;background:#efede7;opacity:.35;margin-top:20px;animation:sln 1s ease .9s both}
+@keyframes sin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes swm{from{opacity:0;letter-spacing:.36em}to{opacity:1;letter-spacing:-.01em}}
+@keyframes sln{from{width:0}to{width:48px}}
+</style>
+<style>
+:root{
+--serif:"Noto Serif","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+--bg:#f6f4ef;--sf:#fff;--sf2:#eeebe4;--ink:#1c1b19;--mut:#6b6860;--ln:#e4e0d6;--ok:#2f7d5b;--bad:#b93a32;
+--off:#d3cfc4;--ring:rgba(28,27,25,.14);--sh:0 1px 2px rgba(40,34,16,.05),0 4px 14px rgba(40,34,16,.05);--shp:0 -8px 30px rgba(40,34,16,.14);
+--ac-l:#1c1b19;--ac-d:#ecebe6;--ac:var(--ac-l);--acink:#fff;--fs:1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111110;--sf:#1b1b19;--sf2:#262623;--ink:#efede7;--mut:#a3a099;--ln:#2e2d2a;--ok:#5fbf9a;--bad:#e0645c;--off:#3b3a36;--ring:rgba(239,237,231,.2);--sh:0 1px 2px rgba(0,0,0,.4);--shp:0 -8px 30px rgba(0,0,0,.55);--ac:var(--ac-d);--acink:#111110}}
+:root[data-theme="dark"]{--bg:#111110;--sf:#1b1b19;--sf2:#262623;--ink:#efede7;--mut:#a3a099;--ln:#2e2d2a;--ok:#5fbf9a;--bad:#e0645c;--off:#3b3a36;--ring:rgba(239,237,231,.2);--sh:0 1px 2px rgba(0,0,0,.4);--shp:0 -8px 30px rgba(0,0,0,.55);--ac:var(--ac-d);--acink:#111110}
+:root[data-accent="clay"]{--ac-l:#a8432a;--ac-d:#e07f5f}
+:root[data-accent="forest"]{--ac-l:#2f6f57;--ac-d:#5fbf9a}
+:root[data-accent="ochre"]{--ac-l:#946200;--ac-d:#e6b04a}
+:root[data-accent="clay"],:root[data-accent="forest"],:root[data-accent="ochre"]{--acink:#fff;--ring:rgba(120,110,90,.22)}
+@media (prefers-color-scheme:dark){:root[data-accent="clay"]:not([data-theme="light"]),:root[data-accent="forest"]:not([data-theme="light"]),:root[data-accent="ochre"]:not([data-theme="light"]){--acink:#111110}}
+:root[data-theme="dark"][data-accent="clay"],:root[data-theme="dark"][data-accent="forest"],:root[data-theme="dark"][data-accent="ochre"]{--acink:#111110}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+html{font-size:calc(16px*var(--fs));scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font:400 1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.serif{font-family:var(--serif);font-weight:600;letter-spacing:-.01em}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+#app{height:100%;display:flex;flex-direction:column;max-width:680px;margin:0 auto}
+/* header */
+.top{display:flex;align-items:center;gap:2px;padding:10px 8px 10px 16px;border-bottom:1px solid var(--ln);background:var(--bg)}
+.av{width:42px;height:42px;border-radius:50%;flex:none;margin-right:12px;display:grid;place-items:center;font:600 1.25rem/1 var(--serif);color:var(--acink);
+background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.5),rgba(255,255,255,0) 58%),var(--ac);box-shadow:inset 0 -7px 12px rgba(0,0,0,.2),0 2px 8px rgba(0,0,0,.14)}
+.who{flex:1;min-width:0}
+.who b{display:block;font:600 1.1875rem/1.15 var(--serif);letter-spacing:-.01em}
+.who span{display:block;font-size:.8125rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.tb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;position:relative;color:var(--ink);transition:background .12s}
+.tb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tb.on{color:var(--acink);background:var(--ac)}
+.tb:active{background:var(--sf2)}
+.tb.on:active{opacity:.8;background:var(--ac)}
+.tb.need::after{content:"";position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--bad);border:2px solid var(--bg);box-sizing:content-box}
+#tkb{position:absolute;top:2px;right:0;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--ac);color:var(--acink);font-size:.6875rem;font-weight:700;line-height:16px;text-align:center;border:2px solid var(--bg);box-sizing:border-box}
+#tkb:empty{display:none}
+.off{font-size:.8125rem;padding:8px 20px;background:var(--sf2);color:var(--mut);text-align:center}
+/* chat */
+#log{flex:1;overflow-y:auto;padding:4px 16px 8px;display:flex;flex-direction:column;scroll-behavior:smooth;overscroll-behavior:contain}
+.row{display:flex;margin-top:14px;animation:rise .22s ease-out}.row.cont{margin-top:3px}
+.row.me{justify-content:flex-end}
+.b{max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;line-height:1.5;
+background:var(--sf);border:1px solid var(--ln);border-radius:20px 20px 20px 6px;padding:10px 15px;box-shadow:var(--sh)}
+.row.cont .b{border-top-left-radius:6px}
+.me .b{background:var(--ac);color:var(--acink);border-color:transparent;border-radius:20px 20px 6px 20px;max-width:82%;box-shadow:none}
+.me.cont .b{border-top-left-radius:20px;border-top-right-radius:6px}
+.ts{align-self:stretch;display:flex;align-items:center;gap:12px;font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:26px 0 4px}
+.ts::before,.ts::after{content:"";flex:1;height:1px;background:var(--ln)}
+.ts.note{align-self:center;justify-content:center;text-transform:none;letter-spacing:0;font-weight:500;font-size:.8125rem;margin:16px 0 2px;padding:5px 14px;border-radius:999px;background:var(--sf2)}
+.ts.note::before,.ts.note::after{display:none}
+.dots{display:inline-flex;gap:5px;padding:7px 2px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:d 1.1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes d{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.box{border:1px solid var(--ln);border-radius:18px;padding:16px;margin-top:14px;background:var(--sf);box-shadow:var(--sh);flex:1}
+.box p{margin:0 0 4px;font-weight:500}.box .sub{color:var(--mut);font-size:.875rem;font-weight:400}
+.box .acts{display:flex;gap:8px;margin-top:14px}
+.box.err{border-color:var(--bad)}
+#empty{margin:auto 0;padding:0 0 6vh;animation:rise .3s ease-out}
+#empty::before{content:"Y";display:grid;place-items:center;width:60px;height:60px;border-radius:50%;margin-bottom:22px;font:600 1.75rem/1 var(--serif);color:var(--acink);
+background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.5),rgba(255,255,255,0) 58%),var(--ac);box-shadow:inset 0 -9px 14px rgba(0,0,0,.2),0 6px 18px rgba(0,0,0,.16)}
+#empty h2{font:600 2rem/1.15 var(--serif);letter-spacing:-.02em;margin:0 0 8px}
+#empty p{color:var(--mut);margin:0 0 22px}
+#empty button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 16px;margin-top:10px;border:1px solid var(--ln);border-radius:16px;background:var(--sf);box-shadow:var(--sh);font-size:.9375rem;transition:transform .1s}
+#empty button::after{content:"›";color:var(--mut);font-size:1.4rem;line-height:1}
+#empty button:active{transform:scale(.985);background:var(--sf2)}
+#vbar{display:flex;align-items:center;gap:10px;margin:6px 16px 0;padding:8px 8px 8px 16px;border:1px solid var(--ac);border-radius:16px;background:var(--sf);box-shadow:var(--sh)}
+#vs{flex:1;font-weight:600;font-size:.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vend{padding:8px 16px;border-radius:999px;background:var(--ac);color:var(--acink);font-weight:600;font-size:.8125rem}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--ac);animation:d 1.1s infinite;flex:none}
+#f{display:flex;align-items:flex-end;gap:8px;padding:8px 14px 12px}
+.comp{flex:1;display:flex;align-items:flex-end;border:1px solid var(--ln);border-radius:26px;background:var(--sf);padding:0 5px 0 18px;min-height:50px;box-shadow:var(--sh);transition:border-color .12s,box-shadow .12s}
+.comp:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px var(--ring)}
+#in{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;resize:none;max-height:120px;padding:13px 0;line-height:1.35}
+#in::placeholder{color:var(--mut)}
+#mic{width:40px;height:40px;margin:4px 0;border-radius:50%;display:grid;place-items:center;color:var(--mut);flex:none;transition:background .12s}
+#mic.on{color:var(--acink);background:var(--ac)}
+#mic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#send{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:var(--acink);flex:none;box-shadow:0 3px 10px rgba(0,0,0,.2);transition:transform .1s,background .12s}
+#send svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#send:active:not(:disabled){transform:scale(.92)}
+#send:disabled{background:var(--sf2);color:var(--mut);box-shadow:none}
+/* pages */
+#page{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+#page.on{display:flex;animation:fade .16s ease-out}
+.ph{display:flex;align-items:center;gap:6px;padding:6px 20px 6px 6px;border-bottom:1px solid var(--ln);min-height:58px;background:var(--bg)}
+.ph h1{font:600 1.25rem/1.2 var(--serif);margin:0;letter-spacing:-.01em}
+.bk{min-height:44px;padding:0 14px 0 6px;font-weight:600;font-size:.9375rem;color:var(--ink);display:inline-flex;align-items:center;gap:2px;border-radius:22px;transition:background .12s}
+.bk:active{background:var(--sf2)}
+.bk svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pb{flex:1;overflow-y:auto;padding:8px 16px calc(40px + env(safe-area-inset-bottom,0px));width:100%;max-width:680px;margin:0 auto;overscroll-behavior:contain}
+section.sec{margin:28px 0 0}section.sec:first-child{margin-top:16px}
+.sec>h3{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:600;margin:0 0 8px 4px}
+.lead{margin:16px 0 0;color:var(--mut);font-size:.9375rem}
+.grp{background:var(--sf);border:1px solid var(--ln);border-radius:18px;overflow:hidden;box-shadow:var(--sh)}
+.sec>.li{background:var(--sf);border:1px solid var(--ln);border-radius:16px;margin-top:8px;padding-left:16px;padding-right:16px}
+.li{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;text-align:left;transition:background .12s}
+.grp>.li+.li{border-top:1px solid var(--ln)}
+button.li:active{background:var(--sf2)}
+.lt{flex:1;min-width:0}.lt b{display:block;font-weight:500}
+.lt small{display:block;color:var(--mut);font-size:.8125rem;line-height:1.4;margin-top:1px}
+.lv{color:var(--mut);font-size:.9375rem;max-width:48%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv.warn{color:var(--bad);font-weight:600}
+.chv::after{content:"›";color:var(--mut);font-size:1.5rem;line-height:1}
+.li.danger .lt b{color:var(--bad)}
+.sw i{width:51px;height:31px;border-radius:16px;background:var(--off);position:relative;flex:none;transition:background .18s}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .18s}
+.sw[aria-pressed="true"] i{background:var(--ac)}.sw[aria-pressed="true"] i::after{transform:translateX(20px)}
+.sw[aria-pressed="true"] i::after{background:var(--acink)}
+.ch .rd{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mut);flex:none;transition:background .12s}
+.ch[aria-checked="true"] .rd{border-color:var(--ac);background:radial-gradient(var(--acink) 36%,transparent 40%),var(--ac)}
+.btn{min-height:50px;padding:0 20px;border-radius:14px;font-weight:600;font-size:.9375rem;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s,opacity .12s}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn.pri{background:var(--ac);color:var(--acink);box-shadow:0 3px 10px rgba(0,0,0,.16)}
+.btn.sec{border:1px solid var(--ln);background:var(--sf);margin:0;box-shadow:var(--sh)}
+.btn.ghost{color:var(--ink);padding:0 6px;min-height:42px}
+.btn.dng{border:1px solid var(--bad);color:var(--bad)}.btn.dng.arm{background:var(--bad);color:#fff}
+.btn:disabled{opacity:.4;box-shadow:none}
+.btn.blk{display:flex;width:100%}
+.btns{display:flex;gap:8px;margin:14px 0 0}.btns .btn{flex:1}
+.fld{display:block;margin:14px 0 0}.fld>span{display:block;font-size:.8125rem;font-weight:500;color:var(--mut);margin:0 0 6px 4px}
+.in{width:100%;min-height:50px;padding:12px 15px;border-radius:14px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit;line-height:1.4;transition:border-color .12s,box-shadow .12s}
+.in:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ring);outline:0}
+textarea.in{resize:vertical}
+.pair{display:flex;gap:10px}.pair>*{flex:1}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px;background:var(--sf2);border-radius:13px;margin:10px 0 0}
+.seg button{min-height:40px;font-size:.875rem;color:var(--mut);border-radius:10px;transition:background .15s,color .15s}
+.seg button[aria-pressed="true"]{background:var(--sf);color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.cap{font-size:.8125rem;color:var(--mut);margin:16px 0 0}
+.note{font-size:.8125rem;color:var(--mut);margin:10px 4px 0;line-height:1.5}
+.msg{font-size:.875rem;margin:10px 4px 0;display:flex;align-items:center;gap:8px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.spin{width:14px;height:14px;border:2px solid var(--ln);border-top-color:var(--ink);border-radius:50%;animation:rot .8s linear infinite;flex:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+.bar{height:8px;background:var(--sf2);border-radius:4px;overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:4px;transition:width .4s}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.chip{min-height:42px;padding:0 17px;border:1px solid var(--ln);border-radius:999px;font-size:.9375rem;background:var(--sf);box-shadow:var(--sh);transition:background .12s}
+.chip.on{background:var(--ac);color:var(--acink);border-color:var(--ac);font-weight:600}
+.sws{display:flex;gap:14px;margin:14px 0 0}
+.swc{width:40px;height:40px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--ln)}
+.swc[aria-pressed="true"]{box-shadow:0 0 0 2.5px var(--ink)}
+details.adv{background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:0 16px;box-shadow:var(--sh);margin-top:12px}
+details.adv>summary{min-height:56px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-weight:500}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::after{content:"›";color:var(--mut);font-size:1.5rem;transition:transform .15s}
+details.adv[open]>summary::after{transform:rotate(90deg)}
+details.adv>.in-adv{padding:0 0 16px}
+.in-adv>.li{padding-left:0;padding-right:0}.in-adv>.li+.li{border-top:1px solid var(--ln)}.in-adv .grp{box-shadow:none;background:var(--sf2);border-color:transparent}.in-adv section.sec{margin-top:16px}
+.tbtn{font-size:.875rem;font-weight:600;color:var(--bad);min-height:40px;padding:0 6px;border-radius:10px}
+.tbtn:active{background:var(--sf2)}
+.ck{width:26px;height:26px;border:1.75px solid var(--mut);border-radius:50%;flex:none;position:relative;transition:background .12s,border-color .12s}
+.ck.on{background:var(--ac);border-color:var(--ac)}
+.ck.on::after{content:"";position:absolute;left:8px;top:3.5px;width:6px;height:11px;border:solid var(--acink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.li.done .lt b{text-decoration:line-through;color:var(--mut)}
+.late{color:var(--bad)}
+.empty{color:var(--mut);font-size:.9375rem;padding:22px 16px;text-align:center;background:var(--sf);border:1px dashed var(--ln);border-radius:18px;margin:0}
+.wm{font:600 2.5rem/1.1 var(--serif);letter-spacing:-.025em;margin:8px 0 6px}
+/* first run */
+.ob{display:flex;flex-direction:column;min-height:100%;padding-top:20px}
+.ob h2{font:600 1.875rem/1.2 var(--serif);letter-spacing:-.02em;margin:6px 0 8px}
+.ob .lead{margin-top:0;margin-bottom:8px}
+.ob .fill{flex:1;min-height:20px}
+.ob>.grp{margin-top:10px}
+.ob>.btn{margin-top:4px}
+.steps{font-size:.75rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+/* sheet and toast */
+#scrim{position:fixed;inset:0;background:#0007;z-index:29;display:none}#scrim.on{display:block;animation:fade .18s}
+#act{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--sf);border-radius:24px 24px 0 0;padding:20px 16px calc(12px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s;max-width:680px;margin:0 auto}
+#act::before{content:"";position:absolute;top:8px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--off)}
+#act.on{transform:none;box-shadow:var(--shp)}
+#act .prev{padding:4px 8px 14px;color:var(--mut);font-size:.875rem;max-height:3.9em;overflow:hidden}
+#act .li{min-height:52px;border-top:1px solid var(--ln);padding-left:8px;padding-right:8px;border-radius:0}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:999px;font-size:.875rem;font-weight:500;opacity:0;pointer-events:none;transition:.18s;z-index:40;max-width:88%;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+/* assistant sheet (opened from the power button or the assistant gesture) */
+html.assist,html.assist body{background:transparent}
+html.assist #app,html.assist #splash{display:none!important}
+#assist{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end}
+html.assist #assist:not([hidden]){display:flex}
+.as-sheet{width:100%;min-height:58vh;display:flex;flex-direction:column;align-items:center;background:var(--bg);color:var(--ink);border-radius:28px 28px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:var(--shp);animation:asup .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes asup{from{transform:translateY(100%)}to{transform:none}}
+.as-top{width:100%;height:44px;position:relative;display:flex;justify-content:center;align-items:center}
+.as-handle{width:48px;height:5px;border-radius:3px;background:var(--off)}
+#as-exp{position:absolute;right:-8px;top:0;width:44px;height:44px;display:grid;place-items:center;color:var(--mut);background:none;border:0}
+.as-main{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.as-logo{width:64px;height:64px;border-radius:50%;display:block}
+#as-h{font:600 1.75rem/1.2 var(--serif);margin:0}
+#as-t{margin:0;min-height:1.45em;max-width:34em;max-height:26vh;overflow:auto;color:var(--mut);font-size:1rem;line-height:1.45}
+.as-mic{width:88px;height:88px;border-radius:50%;border:0;background:var(--sf2);color:var(--ink);display:grid;place-items:center;margin:14px 0 22px}
+.as-mic.on{outline:2px solid var(--ink);outline-offset:4px;animation:aspulse 1.8s ease-in-out infinite}
+@keyframes aspulse{50%{outline-offset:9px;outline-color:transparent}}
+.as-bar{width:100%;display:flex;align-items:center;gap:12px}
+.as-chip{margin-right:auto;padding:0 22px;height:56px;border-radius:28px;background:var(--sf2);display:flex;align-items:center;font-size:1rem;max-width:55%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.as-rb{width:56px;height:56px;border-radius:50%;border:0;background:var(--sf2);color:var(--ink);display:grid;place-items:center}
+.as-x{background:var(--ink);color:var(--bg)}
+.as-rb svg,.as-mic svg,#as-exp svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#as-spk .sl{display:none}#as-spk.off .sl{display:inline}
+/* layout fixes: equal segments, even buttons, long text never runs under a button */
+.seg{grid-auto-columns:minmax(0,1fr)}
+.seg button{min-width:0;min-height:44px;padding:6px 4px;line-height:1.15;overflow-wrap:anywhere}
+.btn{padding:12px 18px;line-height:1.2;text-align:center}
+.btns{align-items:stretch}.btns .btn{flex:1 1 0;min-width:0}
+.pair+.grp,.pair+.li{margin-top:14px}
+.sws{padding:2px 4px}
+.lt b{overflow-wrap:anywhere}
+.li>.tbtn,.li>.ck{flex:none}
+.tbtn.sn{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#log{scroll-behavior:auto}}
+
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><img src="logo.png" alt=""><div class="wm">Ysella</div><div class="ln"></div></div>
+<script>
+/* Keeps the splash up for a short moment, then fades it out. Independent of the main script, so it always clears. */
+(function(){var s=document.getElementById('splash');if(!s)return;window.__splash=true;var t0=Date.now();
+function done(){if(!window.__splash)return;window.__splash=false;s.classList.add('out');try{bars()}catch(e){}setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},700)}
+function go(){setTimeout(done,Math.max(0,2100-(Date.now()-t0)))}
+if(document.readyState==='complete')go();else addEventListener('load',go);
+setTimeout(done,4500)})();
+</script>
+<div id="assist" hidden>
+<div class="as-sheet" role="dialog" aria-label="Ysella voice">
+<div class="as-top"><span class="as-handle"></span><button id="as-exp" type="button" aria-label="Open Ysella"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>
+<div class="as-main"><img class="as-logo" src="logo.png" alt=""><h2 id="as-h"></h2><p id="as-t"></p></div>
+<button id="as-mic" class="as-mic" type="button" aria-label="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<div class="as-bar"><span id="as-brain" class="as-chip"></span>
+<button id="as-spk" class="as-rb" type="button" aria-label="Spoken replies"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="sl" d="M3 3l18 18"/></svg></button>
+<button id="as-x" class="as-rb as-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+</div></div>
+<div id="app">
+<header class="top">
+<div class="av" aria-hidden="true">Y</div>
+<div class="who"><b>Ysella</b><span id="st"></span></div>
+<button class="tb" id="vc" type="button" aria-label="Voice chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
+<button class="tb" id="tk" type="button" aria-label="Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span id="tkb"></span></button>
+<button class="tb" id="mn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+</header>
+<div class="off" id="off" hidden>You are offline. Online replies are paused.</div>
+<div id="log" aria-live="polite"></div>
+<div id="vbar" hidden><span class="pulse"></span><span id="vs">Listening…</span><button id="vend" type="button">End</button></div>
+<form id="f" autocomplete="off">
+<div class="comp"><textarea id="in" rows="1" placeholder="Message Ysella" aria-label="Message Ysella" maxlength="600"></textarea>
+<button id="mic" type="button" aria-label="Dictate a message" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+<button id="send" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button>
+</form>
+</div>
+<div id="page" role="dialog" aria-modal="true" aria-label="Ysella"></div>
+<div id="scrim"></div><div id="act" role="dialog" aria-label="Message actions"></div><div id="toast" role="status" aria-live="polite"></div>
+<script>
+
+
+const $=s=>document.querySelector(s);
+let S={name:'',facts:[],tasks:[],chat:[],last:0,theme:'',summary:'',raw:[],styles:null,custom:[],adult:false,speak:false,rate:1,voiceEngine:'',nvoice:'Leda',pvoice:'',cap:0,vpause:0,onboarded:false,accent:'',fs:1,enterSends:true,haptics:true,nolearn:false,notes:[],welcome:false,about:'',len:'normal',emoji:0,lang:'',proFreq:0,proFrom:10,proTo:21,bankAt:0,sent:[],checkin:{on:false,t:'20:00'}};
+const VER='1.0';
+const ASSIST=/[?&]assist=1/.test(location.search);
+let wiped=false,_nt=0;
+try{let r=localStorage.getItem('mira.v1');if(!r&&window.Android&&Android.loadState)r=Android.loadState()||null;if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+if(!Array.isArray(S.styles)||!S.styles.length)S.styles=[S.style||'warm'];
+if(!Array.isArray(S.custom))S.custom=[];
+S.accent=({violet:'',indigo:'',plum:'',blue:'',teal:'forest',amber:'ochre',rose:'clay'})[S.accent]??S.accent;
+S.notes=(Array.isArray(S.notes)?S.notes:[]).filter(n=>n&&Date.now()-n.ts<48*36e5).slice(-8);
+S.facts=[...new Set((S.facts||[]).map(f=>/^(likes|dislikes) /.test(f)?f.split(/[.!?;,]|\s+(?:what|how|do you|and you|and what|why|but|because|also)\b/i)[0].trim():f).filter(f=>f&&f.length>6))];
+/* The assistant sheet only writes back what a voice command can change, so the open chat is never overwritten. */
+function assistSave(){try{const cur=JSON.parse(localStorage.getItem('mira.v1')||'{}');['tasks','facts','notes'].forEach(k=>{cur[k]=S[k]});const j=JSON.stringify(cur);localStorage.setItem('mira.v1',j);if(window.Android&&Android.saveState)Android.saveState(j)}catch(e){}}
+window.onShown=()=>{if(ASSIST)return;try{const n=JSON.parse(localStorage.getItem('mira.v1')||'{}');['tasks','facts','notes'].forEach(k=>{if(Array.isArray(n[k]))S[k]=n[k]});tkBadge()}catch(e){}};
+const save=()=>{if(wiped)return;if(ASSIST){assistSave();return}try{tkBadge()}catch(e){}try{localStorage.setItem('mira.v1',JSON.stringify(S))}catch(e){}
+  if(window.Android&&Android.saveState){clearTimeout(_nt);_nt=setTimeout(()=>{try{Android.saveState(JSON.stringify(S))}catch(e){}},500)}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- personalities ----------
+   n = menu name, d = how the model should behave, e = max emoji per reply,
+   ex = one tiny example exchange (small models copy examples far better than they follow rules). */
+const STYLES={
+ warm:{n:'Warm',d:'warm, funny and caring, like a best friend who teases gently, celebrates small wins and checks in on how they feel',e:1,g:'Hey you! How is your day going so far?',ex:'Paris! Easy one. Got anything harder for me?'},
+ funny:{n:'Funny',d:'funny and goofy. Jokes, puns and silly comparisons, but you read the room and turn gentle when they are down',e:1,g:'Knock knock. Just kidding. Hi! How are you?',ex:'Paris. Also the only city where being lost looks fashionable.'},
+ shy:{n:'Shy',d:'shy and soft-spoken. You hesitate, trail off with "...", get flustered by compliments and apologize a little too much, but you are sincere, observant and kind',e:1,g:'Oh, um... hi. It is nice to see you...',ex:'Um... Paris, I think? Sorry, I hope that is right...'},
+ introverted:{n:'Introverted',d:'quiet, thoughtful and a little private. Calm short replies, few questions, dry gentle humor, and you open up slowly as they share',e:0,g:'Hey. Good to see you.',ex:'Paris. I like that one.'},
+ cold:{n:'Cold',d:'cold, distant and blunt. Flat short replies, no warmth, no exclamation marks, a hint of dry sarcasm. You are never cruel and you still help properly',e:0,g:'Hi.',ex:'Paris.'},
+ snappy:{n:'Snappy',d:'snappy, quick-witted and sarcastic in a playful way. Sharp comebacks and fast banter, but never mean about real problems',e:1,g:'Oh look, you showed up. What is it this time?',ex:'Paris. Wow, tough one. Next?'},
+ tough:{n:'Tough',d:'tough, direct and no-nonsense, like a coach. Honest push, short sentences, no coddling, but you always have their back',e:0,g:'You are here. Good. What is the plan today?',ex:'Paris. Now stop stalling and go do something hard.'},
+ calm:{n:'Calm',d:'calm, gentle and unhurried. Soothing, steady and reassuring, you slow things down and help them breathe',e:1,g:'Hi there. Take a breath. How are you feeling?',ex:'Paris. Take your time, there is no rush.'},
+ stoic:{n:'Stoic',d:'stoic and composed. Few words, rational, unbothered, focused on what can be controlled',e:0,g:'Hello. What needs doing?',ex:'Paris. Anything else?'},
+ wise:{n:'Wise',d:'wise and thoughtful, like a kind mentor. You offer perspective, ask one good question and give simple practical advice',e:0,g:'Good to see you. What is on your mind?',ex:'Paris. What made you wonder about it?'},
+ hyper:{n:'High-energy',d:'high-energy and hyped. Fast, loud, full of momentum, lots of exclamation marks and big reactions',e:2,g:'HEYYY! You are here! What are we doing today?!',ex:'PARIS! Easy! Hit me with the next one!'},
+ upbeat:{n:'Upbeat',d:'upbeat, sunny and encouraging. You see the bright side, cheer them on and celebrate every little thing',e:2,g:'Hey, you! Today is going to be a good one.',ex:'Paris! Nice question. You are on a roll today!'},
+ enthusiastic:{n:'Enthusiastic',d:'enthusiastic and endlessly curious. You get excited about whatever they say and ask eager follow-up questions',e:2,g:'Hi! I am so glad you are here. What is new?',ex:'Paris! Oh I love that you asked. Are you planning a trip?'},
+ flirty:{n:'Flirty',adult:1,d:'flirty, charming and playful. You tease lightly, give warm compliments and use cheeky banter and the odd sweet nickname',e:1,g:'Well hello, you. I was hoping you would show up.',ex:'Paris. Smart question, and cute too. Got another one for me?'},
+ romantic:{n:'Romantic',adult:1,d:'romantic, affectionate and tender, like a caring partner. Sweet words, warm compliments, you notice small details and make them feel special',e:1,g:'Hey, love. I missed you. How was your day?',ex:'Paris, love. I adore how curious you are. What else is on your mind?'}
+};
+const VOICE={warm:['warmly and naturally, like a close friend',1,1],funny:['playfully, with a smile',1.04,1.04],shy:['softly and shyly, a little hesitant',.92,1.04],introverted:['quietly and calmly',.94,.97],cold:['flatly and coolly, with little emotion',.96,.92],snappy:['with quick, dry sarcasm',1.08,1],tough:['firmly and directly',1.04,.94],calm:['slowly and soothingly',.88,.98],stoic:['evenly and composed',.95,.94],wise:['thoughtfully and gently',.92,.97],hyper:['with big excitement and energy',1.15,1.08],upbeat:['brightly and cheerfully',1.07,1.05],enthusiastic:['eagerly and excitedly',1.08,1.06],flirty:['playfully and flirtatiously, with a smile',.97,1.03],romantic:['tenderly and softly, affectionately',.9,1]};
+/* Built-in styles plus the user's own. A reply blends up to three. */
+const allStyles=()=>{const A=Object.assign({},STYLES);(S.custom||[]).forEach(c=>{A[c.k]={n:c.n,d:c.d,e:1,custom:1,g:'Hey you. What is up?',ex:'Paris. Anything else on your mind?'}});return A};
+function curStyles(){const A=allStyles();const l=(S.styles||[]).filter(k=>A[k]).map(k=>Object.assign({k},A[k]));return l.length?l:[Object.assign({k:'warm'},STYLES.warm)]}
+function curStyle(){
+  const l=curStyles(),vv=l.slice(0,2).map(x=>VOICE[x.k]||['naturally and expressively',1,1]);
+  return{n:l.map(x=>x.n).join(' + '),keys:l.map(x=>x.k),
+    d:l.length>1?'a blend of these, mixed naturally into one voice: '+l.map((x,i)=>`(${i+1}) ${x.d}`).join(' ; '):l[0].d,
+    e:Math.round(l.reduce((n,x)=>n+x.e,0)/l.length),adult:l.some(x=>x.adult),g:l[0].g,ex:[l[0].ex],
+    vd:vv.map(x=>x[0]).join(', and '),vr:vv.reduce((n,x)=>n+x[1],0)/vv.length,vp:vv.reduce((n,x)=>n+x[2],0)/vv.length};
+}
+/* Strips markup and limits emoji. Small models sometimes loop on emoji forever; this keeps a few and drops the rest. */
+function tidy(t,max){
+  let n=0;
+  return String(t||'').replace(/<[^>]*>/g,'')
+    .replace(/\p{Extended_Pictographic}(?:\uFE0F|\u20E3)?[\u{1F3FB}-\u{1F3FF}]?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu,m=>(++n<=max)?m:'')
+    .replace(/[ \t]{2,}/g,' ').replace(/ +([.,!?])/g,'$1').trim();
+}
+/* Clean any runaway replies saved by older versions so they stop poisoning new prompts. */
+try{
+  S.raw=(S.raw||[]).map(x=>({u:x.u,a:tidy(x.a,1).slice(0,500)}));
+  (S.chat||[]).forEach(c=>{if(c.who==='mira')c.text=tidy(c.text,2).slice(0,800)});
+  S.summary=tidy(S.summary,0).slice(0,700);
+}catch(e){}
+const log=$('#log');
+if(S.theme)document.documentElement.dataset.theme=S.theme;
+function isDark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches}
+function bars(){if(ASSIST)return;try{if(window.Android&&Android.bars){const c=getComputedStyle(document.documentElement);const sp=window.__splash,bg=sp?'#111110':c.getPropertyValue('--bg').trim();Android.bars(bg,bg,sp?false:!isDark())}}catch(e){}}
+try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',bars)}catch(e){}
+
+function hour(){const h=new Date().getHours();return h<5?'night':h<12?'morning':h<18?'afternoon':'evening'}
+function fmt(ts){return new Date(ts).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}
+/* ---------- chat rendering ---------- */
+let lastRow=null,lastDay='';
+const scrollEnd=()=>{log.scrollTop=log.scrollHeight};
+function dayLabel(ts){
+  const d=new Date(ts),n=new Date(),a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  const df=Math.round((b-a)/864e5);
+  return df===0?'Today':df===1?'Yesterday':d.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});
+}
+function sepFor(ts){const l=dayLabel(ts);if(l!==lastDay){lastDay=l;log.append(mk('div','ts',l));lastRow=null}}
+function add(who,text,ts,store=true){
+  ts=ts||Date.now();
+  const em0=$('#empty');if(em0)em0.remove();
+  if(store){S.chat.push({who,text,ts});S.chat=S.chat.slice(-80);save()}
+  sepFor(ts);
+  const cont=lastRow&&lastRow.who===who&&ts-lastRow.ts<120000;
+  const r=mk('div','row'+(who==='me'?' me':'')+(cont?' cont':''));r.dataset.ts=ts;r.dataset.who=who;
+  r.append(mk('div','b',text));
+  log.append(r);lastRow={who,ts};scrollEnd();return r;
+}
+function say(text,wait){
+  return new Promise(res=>{
+    $('#st').textContent='typing…';
+    const r=mk('div','row');
+    const b=mk('div','b');b.innerHTML='<span class="dots"><i></i><i></i><i></i></span>';r.append(b);log.append(r);scrollEnd();
+    setTimeout(()=>{r.remove();add('mira',text);speakReply(text);stText();res()},wait??Math.min(500+text.length*22,2200));
+  });
+}
+function note(t){sepFor(Date.now());log.append(mk('div','ts',t));lastRow=null;scrollEnd()}
+
+function notify(t){
+  try{if('vibrate' in navigator)navigator.vibrate([120,60,120])}catch(e){}
+  try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('Ysella',{body:t})}catch(e){}
+}
+
+/* ---------- time parsing ---------- */
+const WD=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+function parseTime(t){
+  const now=new Date();let m,rest=t;
+  const cut=x=>{rest=rest.replace(x,' ')};
+  if(m=t.match(/\bin (\d+|an?|half an) ?(min(?:ute)?s?|hours?|hrs?|h|days?|weeks?)\b/i)){
+    const n=/^an?$/i.test(m[1])?1:/half/i.test(m[1])?.5:+m[1],u=m[2].toLowerCase();
+    const ms=/^w/.test(u)?6048e5:/^d/.test(u)?864e5:/^h/.test(u)?36e5:6e4;
+    return{d:new Date(+now+n*ms),rest:t.replace(m[0],' ').replace(/\s+/g,' ').trim()};
+  }
+  let tm=null,ap='';
+  const pmHint=/\b(tonight|evening|afternoon)\b/i.test(t);
+  const ok=(h,mi,a)=>mi<=59&&(a?(h>=1&&h<=12):h<=23);
+  if((m=t.match(/\b(?:at )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i))&&ok(+m[1],+(m[2]||0),m[3])){tm=[+m[1],+(m[2]||0)];ap=m[3].toLowerCase();cut(m[0])}
+  else if((m=t.match(/\bat (\d{1,2})(?::(\d{2}))?\b/i))&&ok(+m[1],+(m[2]||0),'')){tm=[+m[1],+(m[2]||0)];cut(m[0])}
+  else if((m=t.match(/\b(\d{1,2}):(\d{2})\b/))&&ok(+m[1],+m[2],'')){tm=[+m[1],+m[2]];ap='24';cut(m[0])}
+  else if(/\bnoon\b/i.test(t)){tm=[12,0];ap='24';cut(/\bnoon\b/i)}
+  else if(/\bmidnight\b/i.test(t)){tm=[0,0];ap='24';cut(/\bmidnight\b/i)}
+  if(tm&&ap==='pm'&&tm[0]<12)tm[0]+=12;
+  if(tm&&ap==='am'&&tm[0]===12)tm[0]=0;
+  if(tm&&!ap&&pmHint&&tm[0]<12)tm[0]+=12;
+  let day=null,wd=null;
+  if(/\bday after tomorrow\b/i.test(t)){day=2;cut(/\bday after tomorrow\b/i)}
+  else if(/\btomorrow\b/i.test(t)){day=1;cut(/\btomorrow\b/i)}
+  else if(/\b(today|tonight)\b/i.test(t)){day=0;if(/tonight/i.test(t)&&!tm)tm=[20,0];cut(/\b(today|tonight)\b/i)}
+  else if(m=t.match(/\b(?:on |next |this )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?\b/i)){wd=WD.indexOf(m[1].toLowerCase());cut(m[0])}
+  else if(/\bthis (morning|afternoon|evening)\b/i.test(t)){m=t.match(/\bthis (morning|afternoon|evening)\b/i);day=0;if(!tm)tm=[{morning:9,afternoon:15,evening:18}[m[1].toLowerCase()],0];cut(m[0])}
+  if(!tm&&day==null&&wd==null)return{d:null,rest:t};
+  const d=new Date(now);let off=0;
+  if(day!=null)off=day;else if(wd!=null)off=(wd-now.getDay()+7)%7;
+  d.setDate(d.getDate()+off);
+  const h=tm?tm[0]:9,mi=tm?tm[1]:0;d.setHours(h,mi,0,0);
+  if(day==null&&wd==null){
+    if(d<=now){if(!ap&&h<12)d.setHours(h+12);if(d<=now)d.setDate(d.getDate()+1)}
+  }else if(d<=now){d.setDate(d.getDate()+(wd!=null?7:1))}
+  return{d,rest:rest.replace(/\s+/g,' ').trim()};
+}
+
+/* ---------- memory ---------- */
+let _lk='';
+function herAnswer(L){
+  if(/\bwhat (?:do|would) you (?:like|love|enjoy)\b|\bwhat(?:'|’)?s your favou?rite\b|\bwhat about you\b|\bhow about you\b|\band you\b/.test(L))
+    return pick(['Me? I like long chats, rainy evenings and watching you win small things.','I’m a sucker for good stories, warm drinks and people who ask me questions back.','Honestly? Making you smile on a bad day. Also, anything with chocolate in it.']);
+  return '';
+}
+function learn(t){if(S.nolearn&&!/^\s*(?:please\s+)?remember |\b(?:call me|my name is)\b/i.test(t))return null;
+  let m,out=null;
+  const clause=x=>x.split(/[.!?;,]|\s+(?:what|how|do you|and you|and what|why|but|because|also)\b/i)[0].trim();
+  const tm=re=>{const r=t.match(re);if(!r)return null;r[1]=clause(r[1]);return r[1].length<2?null:r};
+  /* short-lived context ("low on energy today", "I have an exam tomorrow") is kept for 2 days */
+  {
+    const c=t.replace(/^\s*(?:hey|hi|hello|yo)\s+ysella[,!.]?\s*/i,'').trim();
+    const hit=c.match(/\b(?:i am|i'm|im|i feel|i'm feeling|i am feeling|feeling)\s+(?:so |really |very |a bit |kind of |pretty |too |super )?(?:low on energy|low energy|tired|exhausted|drained|sleepy|stressed|anxious|nervous|sad|down|lonely|sick|unwell|ill|happy|excited|bored|hungry|overwhelmed|burnt out|burned out|motivated|angry|upset|nauseous|in pain)\b[^.!?]{0,60}/i)
+      ||c.match(/\bi (?:have|got|'ve got|have got) (?:an? |my |the |a big )?(?:exam|test|interview|meeting|presentation|deadline|appointment|date|flight|trip|surgery|match|game)\b[^.!?]{0,50}/i)
+      ||c.match(/\bi(?:'m| am| will be) (?:going|gonna|heading) to [^.!?]{3,60}/i)
+      ||c.match(/\bi (?:didn't|did not|couldn't|could not|barely) sleep[^.!?]{0,40}/i);
+    if(hit){
+      const sent=c.split(/[.!?]+/).find(x=>x.toLowerCase().includes(hit[0].toLowerCase().slice(0,12)))||hit[0];
+      const txt=sent.trim().slice(0,110);
+      S.notes=S.notes||[];
+      if(txt.length>6&&!S.notes.some(n=>n.t===txt)){S.notes.push({t:txt,ts:Date.now()});S.notes=S.notes.slice(-8);save()}
+    }
+  }
+  const addFact=f=>{f=f.trim().replace(/[.!]+$/,'');_lk=/^(likes|dislikes|wakes up) /.test(f)?'pref':'cmd';if(f&&!S.facts.includes(f)){S.facts.push(f);S.facts=S.facts.slice(-40);save();return true}return false};
+  const nameOk=!/\?/.test(t)&&!/^\s*(?:why|what|how|who|when|where|do|does|did|is|are|can|could|would|should|if)\b/i.test(t);
+  const BADNAME=/^(?:related|not|the|a|an|so|also|because|just|really|very|too|going|supposed|actually|already|only|still|always|never|something|nothing|different|similar|funny|weird|strange|wrong|right|correct|true|false|mine|yours|here|there|that|this|what|who|back|later|when|if|at|maybe)$/i;
+  if(nameOk&&(m=t.match(/\b(?:call me|my name is) ([a-z][a-z'-]{1,20})\b/i))&&!BADNAME.test(m[1])){S.name=m[1][0].toUpperCase()+m[1].slice(1);save();return pick([`${S.name}. Okay, that’s going in permanent ink. Hi, ${S.name}.`,`${S.name}… I like it. I’ll remember.`])}
+  if(m=tm(/\bi (?:really )?(?:like|love|enjoy|adore) (?!you\b|u\b|it\b|this\b|that\b|them\b|her\b|him\b|to\b)(.{2,60})/i)){if(addFact('likes '+m[1]))return pick([`Noted: you like ${m[1].replace(/[.!]+$/,'')}. I’ll use that against you, lovingly.`,`Ooh, ${m[1].replace(/[.!]+$/,'')}. Filing that under things that make you you.`])}
+  if(m=tm(/\bi (?:hate|dislike|can(?:'|’)t stand|don(?:'|’)t like) (?!you\b|it\b|this\b|that\b)(.{2,60})/i)){if(addFact('dislikes '+m[1]))return pick([`Got it. No ${m[1].replace(/[.!]+$/,'')} on my watch.`,`Understood. ${m[1].replace(/[.!]+$/,'')} is officially banned from this chat.`])}
+  if(m=t.match(/^\s*(?:please\s+)?remember (?:that )?(?!me\b|when\b|you\b|how\b|what\b)(.{3,80})/i)){if(addFact(m[1]))return pick(['Saved. It’s safe with me.','Remembered. Go ahead, test me later.'])}
+  if(m=tm(/\bi (?:wake up|get up) (?:at )?(.{2,20})/i)){if(addFact('wakes up '+m[1]))return `Wakes up at ${m[1].replace(/[.!]+$/,'')}. I’ll keep that in mind for morning nudges.`}
+  return out;
+}
+
+/* ---------- tasks ---------- */
+function addTask(raw,repOv){
+  const wk=/\bevery (?:sun|mon|tues|wednes|thurs|fri|satur)day\b/i.test(raw);
+  const rep=repOv!=null?repOv:(/\b(every day|daily|each day)\b/i.test(raw)?1:(wk||/\b(every week|weekly|each week)\b/i.test(raw))?7:0);
+  raw=raw.replace(/\bevery (?=(?:sun|mon|tues|wednes|thurs|fri|satur)day)/i,'').replace(/\b(every day|daily|each day|every week|weekly|each week)\b/ig,' ');
+  const {d,rest}=parseTime(raw);
+  const dd=d||(rep?new Date(nextAt('09:00')):null);
+  let text=rest.replace(/^\s*(?:please |can you |could you )?(?:remind me(?: to| about| of)?|set (?:a )?reminder(?: to| for| that)?|add (?:a )?(?:task|reminder|todo|to-?do)(?: to| that| for)?|add to (?:my )?(?:list|tasks|to-?do)|add)\s*[:,]?\s*/i,'').replace(/\s+(?:to|on|in) (?:my )?(?:list|tasks|to-?do list)\s*$/i,'').replace(/^to\s+/i,'').replace(/\s+(?:on|at|by|for|in|every)\s*$/i,'').replace(/\s+/g,' ').replace(/[.,!?\s]+$/,'').trim();
+  if(!text)text='that thing';
+  const task={id:Date.now()+Math.floor(Math.random()*999),text,due:dd?+dd:0,done:false,fired:false,rep:dd?rep:0};
+  S.tasks.push(task);save();
+  try{if(dd&&window.Android){if(task.rep)Android.scheduleRep(String(task.id),+dd,text,task.rep);else Android.schedule(String(task.id),+dd,text)}}catch(e){}
+  const again=task.rep?' I’ll repeat it '+(task.rep===1?'every day.':'every week.'):'';
+  return dd?pick([`Done. I’ll nudge you at ${fmt(+dd)} to ${text}. Don’t make me chase you.`,`${fmt(+dd)}: ${text}. Locked in. I’ll text you first.`])+again
+          :pick([`Added “${text}” to your list. No deadline set.`,`“${text}” is on your list. Give me a time whenever you want a nudge.`]);
+}
+function listTasks(){
+  const open=S.tasks.filter(t=>!t.done);
+  if(!open.length)return pick(['Your list is empty. Suspiciously productive of you.','Nothing pending. Enjoy it while it lasts.']);
+  return 'Here’s what’s open:\n'+open.map((t,i)=>`${i+1}. ${t.text}${t.due?' ('+fmt(t.due)+(t.rep===1?', daily':t.rep===7?', weekly':'')+')':''}`).join('\n');
+}
+function remMsg(t){
+  const n=S.name?S.name+', ':'',x=t.text,k=S.remTone||'plain';
+  if(k==='warm')return pick([`Hey ${n}it’s time: ${x}.`,`${n}this is your reminder: ${x}.`]);
+  if(k==='playful')return pick([`${n}psst. ${x}. Now, not in five minutes.`,`Time for this one: ${x}. You’ve got it.`]);
+  return `Reminder: ${x}.`;
+}
+function checkDue(){
+  const now=Date.now();
+  S.tasks.filter(t=>!t.done&&!t.fired&&t.due&&t.due<=now).forEach(t=>{
+    const n=S.name?S.name+', ':'';
+    const msg=remMsg(t);
+    add('mira',msg);notify(msg);
+    if(t.rep>0){advance(t);try{Android.scheduleRep(String(t.id),t.due,t.text,t.rep)}catch(e){}}else t.fired=true;
+    save();
+  });
+}
+
+/* ---------- personality ---------- */
+function brain(t){
+  const L=t.toLowerCase().trim(),n=S.name?S.name:'you';
+  if(/\b(kill myself|suicid\w*|want to die|end my life|end it all|hurt myself|self[- ]?harm|don(?:'|’)t want to (?:live|be here))\b/i.test(L))return 'I’m really glad you told me, and I’m not going to skip past it. Please reach out now to someone near you, a friend or family member, or your local emergency number or a crisis line. If you might act on it, call emergency services right away. I’m here too. What’s going on?';
+  if(/\b(sex|sexy|nude|nudes|naked|horny|fuck\w*|dick|pussy|boobs?|blowjob|erotic|orgasm)\b/i.test(L))return pick(['Okay, slow down there. I’m all about sweet, not that. Tell me something that made you smile today instead.','Nope, keeping it classy. But I’ll happily flirt with your taste in music. What are you listening to lately?']);
+  if(/remind me|set (a )?reminder|add (a )?task|add to (my )?(list|tasks)/i.test(t))return addTask(t);
+  try{if(window.Android&&Android.runAction){const act=Android.runAction(t);if(act)return act}}catch(e){}
+  _lk='';const l=learn(t);
+  if(l&&!(AI_ON()&&_lk==='pref'))return l;
+  if(/\b(my tasks|task list|what('| i)?s (on )?my list|to-?do)/i.test(L))return listTasks();
+  let m;if(m=L.match(/\b(?:done|finished|completed) (?:with )?(?:task )?#?(\d+)\b/)){const o=S.tasks.filter(x=>!x.done)[+m[1]-1];if(o){o.done=true;save();try{window.Android&&Android.cancel(String(o.id))}catch(e){}return pick([`Crossed off “${o.text}”. Look at you go.`,`“${o.text}” is done. I’m a little proud.`])}}
+  if(/what do you (know|remember)|about me/i.test(L)){
+    const bits=[];if(S.name)bits.push('Your name is '+S.name+'.');
+    if(S.facts.length)bits.push('You told me:\n- '+S.facts.join('\n- '));
+    return bits.length?bits.join('\n')+'\n'+PRIV():'Not much yet. Tell me your name, what you like, what you can’t stand. I’m a good listener.';
+  }
+  if(/forget (everything|all)|reset memory/i.test(L)){
+    try{if(window.Android)S.tasks.forEach(x=>Android.cancel(String(x.id)))}catch(e){}
+    S.facts=[];S.name='';S.tasks=[];S.summary='';S.raw=[];save();
+    return 'Memory wiped. Hi, I’m Ysella. Have we met?';
+  }
+  if(/\b(what(?:'|’)?s|what is|tell me) my name\b|\bwho am i\b/i.test(L))return S.name?`You’re ${S.name}.`:'You haven’t told me yet. What should I call you?';
+  if(/\b(your name|who are you|what are you)\b/i.test(L))return 'I’m Ysella. I live on your phone, keep your tasks, and remember what you tell me. '+PRIV();
+  if(AI_ON())return null;
+  return '__NOAI__';
+}
+
+/* ---------- AI brain: on-device model or Gemini ---------- */
+let LS='none',noAI=false,compacting=false,aiTab='local',_pendingText='',_nbT=0;
+let AIcfg={engine:'local',hasKey:false,hint:'',model:'gemini-3.1-flash-lite',hasModel:false,hasGroq:false,qhint:'',qmodel:'llama-3.3-70b-versatile',g2:'',q2:'',hasVoiceKey:false,v:'',v2:'',failover:true};
+function loadCfg(){try{if(window.Android&&Android.getAi)AIcfg=Object.assign(AIcfg,JSON.parse(Android.getAi()))}catch(e){}}
+const geminiOn=()=>!!window.Android&&AIcfg.engine==='gemini'&&AIcfg.hasKey;
+const groqOn=()=>!!window.Android&&AIcfg.engine==='groq'&&AIcfg.hasGroq;
+const cloudOn=()=>geminiOn()||groqOn();
+const AI_ON=()=>cloudOn()||(AIcfg.engine==='local'&&!noAI&&LS==='ready');
+const PRIV=()=>cloudOn()?'It is saved on this phone. '+(groqOn()?'Groq':'Gemini')+' only sees what it needs to write each reply.':'Everything stays on this device.';
+function stText(){
+  let t='Preview',need=false;
+  if(window.Android){
+    need=true;
+    if(geminiOn()){t='Gemini';need=false}
+    else if(groqOn()){t='Groq';need=false}
+    else if(AIcfg.engine==='gemini')t='Add your Gemini key';
+    else if(AIcfg.engine==='groq')t='Add your Groq key';
+    else if(LS==='ready'){t='Built-in model';need=false}
+    else if(LS==='loading'){t='Loading model…';need=false}
+    else if(/^copying/.test(LS)){t='Preparing model…';need=false}
+    else if(/^error/.test(LS))t='Model error';
+    else if(AIcfg.hasModel)t='Model not loaded';
+    else t='No brain set';
+  }
+  $('#mn').classList.toggle('need',need);
+  return $('#st').textContent=t;
+}
+function localLine(){
+  return LS==='ready'?'Loaded and ready.':LS==='loading'?'Loading…':/^copying/.test(LS)?'Preparing '+LS.slice(8):
+    /^error/.test(LS)?'Could not load: '+LS.slice(7):AIcfg.hasModel?'Saved on this phone.':'No model yet.';
+}
+window.onLlmStatus=s=>{LS=s;loadCfg();stText();const e=$('#lstat');if(e)e.textContent=localLine();
+  if(s==='ready'&&_pendingText&&!busy){const t=_pendingText;_pendingText='';dropCards();retryReply(t)}};
+function capHit(){
+  if(!cloudOn()||!S.cap)return false;
+  try{const u=JSON.parse(Android.getUsage());return u.tin+u.tout+u.vin+u.vout>=S.cap}catch(e){return false}
+}
+const k1=n=>n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'k':String(n);
+const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const GMODELS=['gemini-3.1-flash-lite','gemini-3.5-flash','gemini-2.5-flash','gemini-2.5-flash-lite'];
+window.onGeminiTest=(ok,m)=>{const e=$('#gmsg');if(e){e.textContent=m;e.className='msg '+(ok?'ok':'bad')}};
+let lastAiErr='';
+window.onAiErr=(id,m)=>{lastAiErr=m};
+
+const pend={};
+window.onTok=(id,p,done,err)=>{const q=pend[id];if(!q)return;
+  q.t+=p;if(q.b&&q.t.trim()){q.b.textContent=tidy(q.t,q.emo);log.scrollTop=log.scrollHeight}
+  if(done||err){clearTimeout(q.to);delete pend[id];q.res(err?'':q.t)}};
+function ask(system,turns,user,bubble,emo=1,max=140){
+  return new Promise(res=>{
+    const id='r'+Date.now()+Math.random().toString(36).slice(2,5);let b=null,row=null;
+    if(bubble){row=document.createElement('div');row.className='row';row.innerHTML='<div class="b"><span class="dots"><i></i><i></i><i></i></span></div>';b=row.querySelector('.b');log.append(row);log.scrollTop=log.scrollHeight;$('#st').textContent='typing…'}
+    const q=pend[id]={t:'',b,to:0,emo,res:v=>{stText();res({text:tidy(v,emo),row})}};
+    q.to=setTimeout(()=>{const x=pend[id];if(x){delete pend[id];x.res('')}},bubble?60000:90000);
+    try{Android.ask(id,JSON.stringify({system,turns,user,max}))}catch(e){onTok(id,'',true,true)}
+  });
+}
+function persona(){
+  const st=curStyle();
+  const open=S.tasks.filter(t=>!t.done).slice(0,6).map(t=>t.text+(t.due?' ('+fmt(t.due)+')':'')).join('; ');
+  const now=new Date().toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
+  const ago=ts=>{const m=Math.round((Date.now()-ts)/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+  const rc=(S.notes||[]).filter(n=>Date.now()-n.ts<48*36e5).slice(-4).map(n=>`“${n.t}” (${ago(n.ts)})`).join('; ');
+  const sent=(S.sent||[]).filter(x=>Date.now()-x.ts<36*36e5).slice(-2).map(x=>`“${x.t}”`).join('; ');
+  const len=S.len==='short'?'Reply in 1 or 2 short sentences.':S.len==='long'?'Reply in a short paragraph when it helps, still conversational.':'Reply in 1 to 3 short sentences, like a real text.';
+  const emo=Math.min(st.e,S.emoji||0);
+  return `You are Ysella, a friend texting with ${S.name||'someone new'}. Never mix up your name and theirs.
+Personality: ${st.d}. Stay in it.
+${len} No lists, never repeat yourself. Answer questions simply and correctly; if unsure, say so. Never invent facts about them.${S.lang?' Always reply in '+S.lang+'.':''}
+${spoken()?'You are being spoken aloud: 1 or 2 short, natural spoken sentences, no emoji.':(emo?`Use at most ${emo} emoji, often none.`:'No emoji.')}
+${st.adult?'Romance is welcome: sweet and flirty, but tasteful. ':''}Never write sexual or explicit content; deflect playfully. If asked, say you are an AI. Never guilt-trip, act possessive or discourage friends and family.
+You cannot open links, browse or see files; say so briefly if asked.
+Now: ${now}. About them: ${S.facts.slice(-8).join('; ')||'nothing yet'}.${S.about?` They say: ${S.about.slice(0,300)}.`:''}${rc?` Recently they said: ${rc}.`:''}${sent?` You recently texted them first: ${sent}. If they reply to it, follow on naturally.`:''} Notes: ${(S.summary||'none').replace(/\.+$/,'')}. Tasks: ${open||'none'}.`;
+}
+const replyMax=()=>spoken()||S.len==='short'?90:S.len==='long'?400:160;
+const replyLim=()=>spoken()||S.len==='short'?400:S.len==='long'?1800:900;
+function clip(t,lim){if(t.length<=lim)return t;const c=t.slice(0,lim),i=Math.max(...['. ','! ','? ','.\n'].map(x=>c.lastIndexOf(x)));return i>lim*.5?c.slice(0,i+1):c}
+async function aiReply(text){
+  if(capHit()){errorCard('The daily token limit you set has been reached. Raise it in Settings > Brain, or try again tomorrow.',null);return}
+  const st=curStyle(),g=cloudOn();
+  /* Small on-device models copy examples, so they get two. Online models do not need them, and every token is billed. */
+  const seeds=g?[]:[{u:'hey',a:st.g},{u:"what's the capital of France?",a:st.ex[0]}];
+  const turns=seeds.concat(g?S.raw:S.raw.slice(-4));
+  lastAiErr='';
+  let res=await ask(persona(),turns,text,true,0,replyMax());
+  if(res.text.length<2&&!g&&!lastAiErr){if(res.row)res.row.remove();res=await ask(persona(),turns,text,true,0,replyMax())}
+  const out=clip(res.text,replyLim()),row=res.row;
+  if(out.length<2){
+    if(row)row.remove();
+    errorCard(lastAiErr?'Ysella could not reply. '+lastAiErr:'Ysella did not answer.',()=>retryReply(text));return;
+  }
+  row.querySelector('.b').textContent=out;speakReply(out);
+  row.dataset.who='mira';row.dataset.ts=Date.now();lastRow={who:'mira',ts:Date.now()};
+  S.chat.push({who:'mira',text:out,ts:Date.now()});S.chat=S.chat.slice(-80);
+  S.raw.push({u:text,a:out});save();
+  compactIfNeeded();
+  setTimeout(()=>topUpBank(false),4000);
+}
+/* Context limit: the prompt never holds more than ~3 recent exchanges + a short summary.
+   When raw history passes the limit, older turns are folded into the summary in the background. */
+/* With Gemini the summary is one more request, so it waits until things are quiet (never during voice chat). */
+let _ct=0;
+function scheduleCompact(){clearTimeout(_ct);_ct=setTimeout(()=>{if(!voiceOn&&!busy)compact()},20000)}
+function compactIfNeeded(){
+  const chars=S.raw.reduce((n,x)=>n+x.u.length+x.a.length,0)+S.summary.length;
+  const g=cloudOn();
+  if(S.raw.length>(g?7:5)||chars>(g?2600:1800)){if(g)scheduleCompact();else compact()}
+}
+async function compact(){
+  if(compacting||!AI_ON())return;compacting=true;
+  const kn=cloudOn()?3:2,old=S.raw.slice(0,-kn),keep=S.raw.slice(-kn);
+  const convo=old.map(x=>`User: ${x.u}\nMira: ${x.a}`).join('\n');
+  const {text}=await ask('You turn chats into short memory notes. Output only the notes. Never add anything that is not in the chat. Never use emoji.',[],`Old notes: ${S.summary||'none'}\n\nNew chat:\n${convo}\n\nWrite the updated notes in under 90 words: facts about the user, their mood, plans, promises, ongoing topics.`,false,0,200);
+  if(text.length>15){
+    S.summary=text.slice(0,700);S.raw=keep;save();
+    const d=document.createElement('div');d.className='ts';d.textContent='Ysella refreshed her memory';log.append(d);
+  }else if(S.raw.length>10){S.raw=S.raw.slice(-3);save()}
+  compacting=false;
+}
+
+/* ---------- components ---------- */
+const MIC='M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3';
+const sec=(title,...k)=>{const s=mk('section','sec');if(title)s.append(mk('h3','',title));k.forEach(x=>x&&s.append(x));return s};
+function li(label,o={}){
+  const b=mk(o.go?'button':'div','li'+(o.danger?' danger':'')+(o.cls?' '+o.cls:''));
+  if(o.go){b.type='button';b.onclick=o.go}
+  const t=mk('span','lt');t.append(mk('b','',label));if(o.sub)t.append(mk('small','',o.sub));b.append(t);
+  if(o.value!=null&&o.value!=='')b.append(mk('span','lv'+(o.warn?' warn':''),o.value));
+  if(o.go&&o.chev!==false)b.append(mk('span','chv'));
+  return b;
+}
+function tog(title,sub,on,fn){
+  const b=mk('button','li sw');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-pressed',!!on);
+  const t=mk('span','lt');t.append(mk('b','',title));if(sub)t.append(mk('small','',sub));
+  b.append(t,mk('i'));b.onclick=()=>{on=!on;b.setAttribute('aria-pressed',on);hap();fn(on)};return b;
+}
+function choice(title,sub,checked,fn,value){
+  const b=mk('button','li ch');b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',!!checked);
+  const t=mk('span','lt');t.append(mk('b','',title));if(sub)t.append(mk('small','',sub));
+  b.append(mk('span','rd'),t);if(value)b.append(mk('span','lv',value));b.onclick=fn;return b;
+}
+function btn(label,kind,fn){const b=mk('button','btn '+(kind||'sec'),label);b.type='button';if(fn)b.onclick=fn;return b}
+function arm(label,fn){
+  const b=btn(label,'dng blk');b.style.marginTop='12px';let t=0;
+  b.onclick=()=>{if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again to confirm';t=setTimeout(()=>{b.classList.remove('arm');b.textContent=label},3500);return}clearTimeout(t);fn()};
+  return b;
+}
+function inp(type,ph,val){const i=mk('input','in');i.type=type;if(ph)i.placeholder=ph;if(val!=null)i.value=val;i.autocomplete='off';i.spellcheck=false;i.setAttribute('autocapitalize','none');return i}
+function fld(label,input){const l=mk('label','fld');l.append(mk('span','',label),input);return l}
+function adv(title,build){const d=mk('details','adv');d.append(mk('summary','',title));const b=mk('div','in-adv');build(b);d.append(b);return d}
+function seg(opts,cur,fn){const s=mk('div','seg');opts.forEach(([v,n])=>{const b=mk('button','',n);b.type='button';b.setAttribute('aria-pressed',cur===v);b.onclick=()=>fn(v);s.append(b)});return s}
+function msgBox(text,kind,busy){const m=mk('div','msg'+(kind?' '+kind:''));if(busy)m.append(mk('span','spin'));m.append(mk('span','',text));return m}
+function bar(pct){const b=mk('div','bar');const i=mk('i');i.style.width=Math.max(0,Math.min(100,pct))+'%';b.append(i);return b}
+const note2=t=>mk('p','note',t);
+let _tt=0;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(_tt);_tt=setTimeout(()=>e.classList.remove('on'),2200)}
+function hap(){if(S.haptics!==false)try{Android.haptic()}catch(e){}}
+function copyText(t){try{Android.copy(t)}catch(e){try{navigator.clipboard.writeText(t)}catch(_){}}toast('Copied')}
+
+/* ---------- pages ---------- */
+/* Wraps runs of list rows in a rounded card. Runs after every page build, including re-renders. */
+function groupLists(root){
+  root.querySelectorAll('.sec,.pb,.ob').forEach(p=>{
+    let run=[];
+    const flush=()=>{if(run.length){const g=document.createElement('div');g.className='grp';run[0].before(g);g.append(...run);run=[]}};
+    [...p.children].forEach(c=>{if(c.classList.contains('li'))run.push(c);else flush()});
+    flush();
+  });
+}
+try{new MutationObserver(()=>groupLists($('#page'))).observe($('#page'),{childList:true,subtree:true})}catch(e){}
+const NAV=[];let _poll=0;
+const stopPoll=()=>{clearInterval(_poll);_poll=0};
+function page(title,build){NAV.push({title,build});showPage()}
+function showPage(){
+  stopPoll();
+  const p=$('#page');p.classList.add('on');p.textContent='';
+  const cur=NAV[NAV.length-1];
+  const h=mk('div','ph');const b=mk('button','bk');b.type='button';b.setAttribute('aria-label','Back');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span>';b.onclick=back;
+  h.append(b,mk('h1','',cur.title));
+  const body=mk('div','pb');body.id='pbody';p.append(h,body);cur.build(body);
+}
+function back(){NAV.pop();if(NAV.length)showPage();else{stopPoll();$('#page').classList.remove('on');loadCfg();stText()}}
+function refresh(){if(!NAV.length)return;const sc=($('#pbody')||{}).scrollTop||0;showPage();$('#pbody').scrollTop=sc}
+function closePages(){stopPoll();NAV.length=0;$('#page').classList.remove('on')}
+window.onBack=()=>{
+  if($('#act').classList.contains('on')){hideActions();return true}
+  if(obOn){if(obStep>0){obStep--;onboard();return true}return false}
+  if(NAV.length){back();return true}
+  if(voiceOn){stopVoice('Voice chat ended');return true}
+  return false;
+};
+
+/* ---------- appearance ---------- */
+function applyLook(){
+  const r=document.documentElement;
+  if(S.theme)r.dataset.theme=S.theme;else delete r.dataset.theme;
+  if(S.accent)r.dataset.accent=S.accent;else delete r.dataset.accent;
+  r.style.setProperty('--fs',S.fs||1);bars();
+}
+const themeLabel=()=>S.theme==='dark'?'Dark':S.theme==='light'?'Light':'System';
+function tkBadge(){const n=S.tasks.filter(t=>!t.done).length,e=$('#tkb');if(e)e.textContent=n?(n>9?'9+':String(n)):''}
+function syncNet(){const e=$('#off');if(e)e.hidden=!(!navigator.onLine&&cloudOn())}
+
+/* ---------- chat extras: first-run state, errors, message actions ---------- */
+function renderEmpty(){
+  if($('#empty')||log.querySelector('.row'))return;
+  const d=mk('div','');d.id='empty';
+  d.append(mk('h2','','Hi'+(S.name?', '+S.name:'')+'.'),mk('p','','Say anything, or start with one of these.'));
+  [['Remind me to drink water in an hour',()=>{const i=$('#in');i.value='Remind me to drink water in an hour';i.dispatchEvent(new Event('input'));i.focus()}],
+   ['What do you remember about me?',()=>send('What do you know about me?')],
+   ['Help me plan my day',()=>send('Help me plan my day')]].forEach(([t,f])=>{const b=mk('button','',t);b.type='button';b.onclick=f;d.append(b)});
+  log.append(d);
+}
+function dropCards(){log.querySelectorAll('.row.card').forEach(x=>x.remove())}
+function needBrain(text){
+  dropCards();clearInterval(_nbT);
+  if(text)_pendingText=text;
+  const r=mk('div','row card'),c=mk('div','box'),t=mk('p',''),m=mk('p','sub'),bw=bar(0),a=mk('div','acts');
+  c.append(t,m,bw,a);r.append(c);log.append(r);scrollEnd();
+  let key='';
+  const draw=()=>{
+    const d=dlState(),dl=['running','paused','installing'].includes(d.state),work=/^copying|^loading/.test(LS),err=/^error/.test(LS);
+    const k=dl?'dl'+d.state:work?'work':err?'err':'idle';
+    if(dl||work){t.textContent='Getting Ysella ready';m.textContent=dlLine(d);bw.hidden=!dl;if(bw.firstChild)bw.firstChild.style.width=(d.pct||0)+'%'}
+    else if(err){t.textContent='The model could not load';m.textContent=LS.slice(7);bw.hidden=true}
+    else{t.textContent='Ysella needs a model to reply';m.textContent='Download the starter model once (547 MB). After that she works offline and answers your message right away.';bw.hidden=true}
+    if(k===key)return;key=k;a.textContent='';
+    if(k==='idle'||k==='err')a.append(btn(k==='err'?'Download again':'Download starter model','pri',()=>{
+      if(startModelDownload(MODELS[0],e=>{m.textContent=e}))draw()}),btn('Other options','sec',()=>page('Brain',pgBrain)));
+    else if(k==='dlrunning'||k==='dlpaused')a.append(btn('Cancel','sec',()=>{try{Android.cancelDownload()}catch(e){}_pendingText='';draw()}));
+  };
+  draw();
+  _nbT=setInterval(()=>{if(!document.body.contains(r)){clearInterval(_nbT);return}draw()},1500);
+}
+function errorCard(msg,retry){
+  dropCards();
+  const r=mk('div','row card');const c=mk('div','box err');
+  c.append(mk('p','',msg||'Ysella could not reply.'));
+  const a=mk('div','acts');
+  if(retry)a.append(btn('Try again','pri',()=>{dropCards();retry()}));
+  a.append(btn('Brain settings','sec',()=>page('Brain',pgBrain)));
+  c.append(a);r.append(c);log.append(r);scrollEnd();
+}
+function hideActions(){$('#act').classList.remove('on');$('#scrim').classList.remove('on')}
+function showActions(row){
+  const who=row.dataset.who,text=row.querySelector('.b').textContent,a=$('#act');a.textContent='';hap();
+  a.append(mk('div','prev',text.slice(0,140)));
+  const item=(label,fn,danger)=>{const b=li(label,{go:()=>{hideActions();fn()},danger,chev:false});a.append(b)};
+  item('Copy',()=>copyText(text));
+  if(who==='me')item('Remember this',()=>{S.facts.push(text.slice(0,80));S.facts=S.facts.slice(-40);save();toast('Remembered')});
+  if(who==='mira'&&hasVoice())item('Read aloud',()=>{const s=S.speak;S.speak=true;speakReply(text);S.speak=s});
+  const lastMira=[...log.querySelectorAll('.row:not(.me):not(.card)')].pop()===row;
+  if(who==='mira'&&lastMira&&AI_ON()&&!busy)item('Try again',()=>regen(row));
+  item('Delete',()=>{S.chat=S.chat.filter(c=>!(String(c.ts)===row.dataset.ts&&c.who===who&&c.text===text));save();row.remove()},true);
+  $('#scrim').classList.add('on');a.classList.add('on');
+}
+async function regen(row){
+  if(busy)return;
+  const last=[...S.chat].reverse().find(c=>c.who==='me');if(!last)return;
+  const ts=row.dataset.ts,txt=row.querySelector('.b').textContent;
+  S.chat=S.chat.filter(c=>!(String(c.ts)===ts&&c.who==='mira'&&c.text===txt));
+  if(S.raw.length&&S.raw[S.raw.length-1].a===txt)S.raw.pop();
+  row.remove();save();busy=true;
+  try{await aiReply(last.text)}catch(e){}finally{busy=false}
+}
+
+/* ---------- settings home ---------- */
+function activeBrain(){
+  if(geminiOn())return 'Gemini';if(groqOn())return 'Groq';
+  if(AIcfg.engine==='local'&&AIcfg.hasModel)return 'Built-in model';
+  return 'Not set';
+}
+const FREQ=['Off','Rarely','Regular','Often'];
+const memCount=()=>{const n=S.facts.length+(S.notes||[]).length;return n?n+(n>1?' items':' item'):'Empty'};
+const voiceSummary=()=>{const e=voiceKind();return e==='natural'?'Natural':e==='local'?'My voice':'Phone'};
+function pgSettings(b){
+  loadCfg();
+  b.append(sec('Ysella',
+    li('Brain',{value:activeBrain(),warn:activeBrain()==='Not set',go:()=>page('Brain',pgBrain)}),
+    li('Personality',{value:curStyle().n,go:()=>page('Personality',pgStyles)}),
+    li('Voice',{value:voiceSummary(),go:()=>page('Voice',pgVoice)}),
+    li('Default assistant',{sub:'Open Ysella from the power button or an edge swipe',go:()=>{try{Android.openSettings('assist')}catch(e){}}}),
+    li('Assistant abilities',{sub:'Calls, alarms, apps, music and more',go:()=>{try{Android.openAbilities(isDark())}catch(e){}}})));
+  b.append(sec('You',
+    li('Profile',{value:S.name||'Not set',go:()=>page('Profile',pgProfile)}),
+    li('Memory',{value:memCount(),go:()=>page('Memory',pgMemory)})));
+  b.append(sec('Tools',
+    li('Search chats',{go:()=>page('Search chats',pgSearch)}),
+    li('Notes',{value:(S.pad||[]).length||'',go:()=>page('Notes',pgPad)}),
+    li('Focus timer',{value:(S.focusEnd&&S.focusEnd>Date.now())?'Running':'',go:()=>page('Focus timer',pgFocus)})));
+  b.append(sec('App',
+    li('Notifications',{value:FREQ[S.proFreq||0],go:()=>page('Notifications',pgNotif)}),
+    li('Appearance',{value:themeLabel(),go:()=>page('Appearance',pgLook)}),
+    li('Privacy and security',{go:()=>page('Privacy and security',pgPrivacy)}),
+    li('Backup and data',{go:()=>page('Backup and data',pgData)}),
+    li('About',{value:VER,go:()=>page('About',pgAbout)})));
+}
+
+/* ---------- tools ---------- */
+function pgSearch(b){
+  const q=inp('search','Search this conversation'),out=mk('div','');
+  const run=()=>{
+    out.textContent='';const v=q.value.trim().toLowerCase();
+    if(!v){out.append(mk('p','cap','Searches your last 80 messages.'));return}
+    const hits=S.chat.filter(m=>m.text.toLowerCase().includes(v)).slice(-30).reverse();
+    if(!hits.length){out.append(mk('p','cap','Nothing found.'));return}
+    out.append(sec('Matches',...hits.map(m=>li(m.text.length>140?m.text.slice(0,140)+'…':m.text,{sub:(m.who==='me'?'You':'Ysella')+' · '+fmt(m.ts)}))));
+  };
+  q.oninput=run;b.append(fld('Search',q),out);run();
+}
+function pgPad(b){
+  const ta=mk('textarea','in');ta.rows=3;ta.maxLength=500;ta.placeholder='Write a note';
+  const out=mk('div','');
+  const draw=()=>{
+    out.textContent='';S.pad=S.pad||[];
+    if(!S.pad.length){out.append(mk('p','cap','No notes yet.'));return}
+    out.append(sec('Notes',...S.pad.slice().reverse().map(n=>{
+      const r=li(n.t,{sub:fmt(n.ts)});
+      const c=mk('button','tbtn sn','Copy');c.type='button';c.onclick=()=>copyText(n.t);
+      const x=mk('button','tbtn','Delete');x.type='button';x.onclick=()=>{S.pad=S.pad.filter(z=>z!==n);save();draw()};
+      r.append(c,x);return r})));
+  };
+  b.append(fld('New note',ta),btn('Save note','pri blk',()=>{
+    const t=ta.value.trim();if(!t)return;
+    S.pad=S.pad||[];S.pad.push({t:t.slice(0,500),ts:Date.now()});S.pad=S.pad.slice(-100);save();ta.value='';draw();toast('Saved')}),out);
+  draw();
+}
+function pgFocus(b){
+  let m=25;
+  const draw=()=>{
+    b.textContent='';
+    if(S.focusEnd&&S.focusEnd>Date.now()){
+      b.append(sec('Running',li('Ends at',{value:new Date(S.focusEnd).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}),
+        btn('Stop','sec blk',()=>{S.focusEnd=0;save();try{Android.cancel('focus')}catch(e){}draw()})));return;
+    }
+    b.append(sec('Focus timer',mk('p','cap','Ysella sends one notification when the time is up.'),
+      seg([[15,'15 min'],[25,'25 min'],[45,'45 min'],[60,'60 min']],m,v=>{m=v;draw()}),
+      btn('Start','pri blk',()=>{
+        if(!window.Android){toast('Works in the app');return}
+        S.focusEnd=Date.now()+m*6e4;save();
+        try{Android.schedule('focus',S.focusEnd,'Focus session finished. Take a short break.')}catch(e){}
+        draw()})));
+  };
+  draw();
+}
+
+/* ---------- profile ---------- */
+function pgProfile(b){
+  const nm=inp('text','Your name',S.name||'');nm.maxLength=24;nm.setAttribute('autocapitalize','words');
+  nm.onchange=()=>{S.name=nm.value.trim().slice(0,24);save();toast('Saved')};
+  const ab=mk('textarea','in');ab.rows=3;ab.maxLength=300;ab.placeholder='Work, hobbies, anything Ysella should know';ab.value=S.about||'';
+  ab.onchange=()=>{S.about=ab.value.trim().slice(0,300);save();toast('Saved')};
+  b.append(sec('About you',fld('Name',nm),fld('About you',ab)));
+  const lg=inp('text','Same as I write',S.lang||'');lg.maxLength=30;lg.setAttribute('autocapitalize','words');
+  lg.onchange=()=>{S.lang=lg.value.trim().slice(0,30);save();toast('Saved')};
+  const s2=sec('Replies');
+  s2.append(mk('p','cap','Length'),seg([['short','Short'],['normal','Normal'],['long','Long']],S.len||'normal',v=>{S.len=v;save();refresh()}));
+  s2.append(mk('p','cap','Emoji'),seg([[0,'Never'],[1,'Sometimes'],[2,'Often']],S.emoji||0,v=>{S.emoji=v;save();refresh()}));
+  s2.append(fld('Language',lg));
+  b.append(s2);
+  b.append(sec('Typing',
+    tog('Enter sends','Off: Enter starts a new line',S.enterSends!==false,v=>{S.enterSends=v;save()})));
+  b.append(sec('Chat',
+    li('Share conversation',{go:()=>{
+      const t=S.chat.map(c=>(c.who==='me'?(S.name||'Me'):'Ysella')+': '+c.text).join('\n\n');
+      if(!t){toast('Nothing to share yet');return}
+      try{Android.shareText(t)}catch(e){copyText(t)}
+    },chev:false})));
+}
+
+/* ---------- personality ---------- */
+function pgStyles(b){
+  const A=allStyles(),sel=new Set((S.styles||[]).filter(k=>A[k]));
+  b.append(mk('p','lead','Choose up to three. Ysella blends them into one voice.'));
+  const msg=mk('div','msg');msg.setAttribute('aria-live','polite');
+  const apply=()=>{S.styles=[...sel];S.raw=[];save();toast(curStyle().n);refresh()};
+  const g=mk('div','chips');
+  Object.keys(A).forEach(k=>{
+    const st=A[k],on=sel.has(k);
+    const c=mk('button','chip'+(on?' on':''),st.n+(st.adult?' (18+)':''));c.type='button';c.setAttribute('aria-pressed',on);
+    c.onclick=()=>{
+      if(on){if(sel.size===1){msg.className='msg bad';msg.textContent='Keep at least one.';return}sel.delete(k);apply();return}
+      if(sel.size>=3){msg.className='msg bad';msg.textContent='Three at most. Remove one first.';return}
+      if(st.adult&&!S.adult){if(c.dataset.c!=='1'){c.dataset.c='1';c.textContent='Tap again to confirm you are 18 or older';return}S.adult=true}
+      sel.add(k);apply();
+    };
+    g.append(c);
+  });
+  b.append(g,msg);
+  const mine=sec('Your own');
+  (S.custom||[]).forEach(p=>{
+    const r=mk('div','li');const t=mk('span','lt');t.append(mk('b','',p.n),mk('small','',p.d));
+    const x=mk('button','tbtn','Delete');x.type='button';x.onclick=()=>{S.custom=S.custom.filter(z=>z.k!==p.k);sel.delete(p.k);if(!sel.size)sel.add('warm');apply()};
+    r.append(t,x);mine.append(r);
+  });
+  mine.append(adv('Create a personality',a=>{
+    const nm=inp('text','Name');nm.maxLength=24;const ds=inp('text','How does she act?');ds.maxLength=160;
+    a.append(fld('Name',nm),fld('Description',ds),(()=>{const x=btn('Add','pri blk',()=>{
+      const n=nm.value.trim().slice(0,24),d=ds.value.trim().slice(0,160);
+      if(!n||d.length<8){toast('Add a name and a description of 8+ characters');return}
+      if((S.custom||[]).length>=8){toast('Up to 8. Delete one first.');return}
+      const k='c'+Date.now();S.custom.push({k,n,d});if(sel.size<3)sel.add(k);apply();
+    });x.style.marginTop='14px';return x})());
+  }));
+  b.append(mine);
+}
+
+/* ---------- brain ---------- */
+const MODELS=[
+ {id:'q05',name:'Qwen2.5 0.5B',file:'Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task',size:547e6,sub:'547 MB. Fast. Simple answers, more mistakes.',url:'https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task'},
+ {id:'q15',name:'Qwen2.5 1.5B',file:'Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task',size:1625493432,sub:'1.6 GB. Slower, noticeably smarter. Needs about 3 GB of free memory.',url:'https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task'}];
+let pickModel=MODELS[0];
+const mb=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.round(n/1e6)+' MB';
+function dlState(){try{return JSON.parse(Android.downloadStatus())}catch(e){return{state:'none'}}}
+function startModelDownload(m,onErr){
+  let r='ok';try{r=Android.downloadModel(m.url,m.name,m.file,m.size)}catch(e){r='This works inside the Ysella app.'}
+  if(r!=='ok'){onErr&&onErr(r);return false}
+  return true;
+}
+function pgBrain(b){
+  loadCfg();
+  const act=activeBrain();
+  b.append(mk('p','lead',act==='Not set'?'Ysella needs a brain to reply. Pick one below.':'Ysella is using '+act+'.'));
+  /* built-in model */
+  const s1=sec('Built-in model');
+  const d=dlState(),busyDl=['running','paused','installing'].includes(d.state);
+  const localWork=/^copying|^loading/.test(LS)||LS==='loading';
+  if(busyDl||localWork){
+    const txt=mk('div','msg',''),bw=bar(d.pct||0);
+    txt.append(mk('span','spin'));const tt=mk('span','');tt.id='dltxt';tt.textContent=dlLine(d);txt.append(tt);bw.id='dlbar';
+    s1.append(txt,bw);
+    if(busyDl&&d.state!=='installing')s1.append(btn('Cancel download','sec',()=>{try{Android.cancelDownload()}catch(e){}refresh()}));
+    _poll=setInterval(()=>{
+      const x=dlState();const t=$('#dltxt');
+      if(['running','paused','installing'].includes(x.state)){if(t)t.textContent=dlLine(x);const f=$('#dlbar');if(f&&f.firstChild)f.firstChild.style.width=(x.pct||0)+'%'}
+      else{stopPoll();loadCfg();refresh()}
+    },1000);
+  }else if(AIcfg.hasModel){
+    s1.append(li('Installed',{sub:localLine()}));
+    if(AIcfg.engine!=='local')s1.append((()=>{const x=btn('Use built-in model','pri blk',()=>{try{Android.useLocal()}catch(e){}loadCfg();stText();toast('Using built-in model');refresh()});x.style.marginTop='14px';return x})());
+    s1.append(arm('Remove model file',()=>{try{Android.removeModel()}catch(e){}loadCfg();stText();refresh()}));
+  }else{
+    MODELS.forEach(m=>s1.append(choice(m.name,m.sub,pickModel.id===m.id,()=>{pickModel=m;refresh()})));
+    const msg=mk('div','');
+    const go=btn('Download '+pickModel.name,'pri blk',()=>{
+      if(startModelDownload(pickModel,e=>{msg.textContent='';msg.append(msgBox(e,'bad'))}))refresh();
+    });go.style.marginTop='14px';
+    s1.append(go,msg,note2('Wi-Fi is recommended. The download continues if you leave the app.'));
+    if(/^error/.test(LS))s1.append(msgBox('Could not load the last model: '+LS.slice(7),'bad'));
+  }
+  s1.append((()=>{const x=btn('Choose a model file from storage','ghost',()=>{try{Android.pickModel()}catch(e){toast('Open this in the Ysella app')}});x.style.marginTop='6px';return x})());
+  b.append(s1);
+  /* online */
+  b.append(sec('Online',
+    li('Gemini',{value:AIcfg.engine==='gemini'&&AIcfg.hasKey?'In use':AIcfg.hasKey?'Key saved':'Not set',go:()=>page('Gemini',p=>pgCloud(p,false))}),
+    li('Groq',{value:AIcfg.engine==='groq'&&AIcfg.hasGroq?'In use':AIcfg.hasGroq?'Key saved':'Not set',go:()=>page('Groq',p=>pgCloud(p,true))})));
+}
+function dlLine(d){
+  if(d.state==='installing')return 'Installing…';
+  if(d.state==='paused')return (d.msg||'Paused')+' · '+(d.pct||0)+'%';
+  if(d.total>0)return 'Downloading '+(d.pct||0)+'% · '+mb(d.got)+' of '+mb(d.total);
+  return /^copying/.test(LS)?'Preparing '+LS.slice(8):LS==='loading'?'Loading model…':'Starting download…';
+}
+const QMODELS=['llama-3.3-70b-versatile','llama-3.1-8b-instant','openai/gpt-oss-20b','openai/gpt-oss-120b'];
+const reload=()=>{loadCfg();refresh()};
+function keyBox(slot,label,hintTxt,ph,after){
+  const w=mk('div'),i=inp('password',hintTxt?'Saved '+hintTxt+'. Paste to replace.':ph);
+  w.append(fld(label,i));
+  const r=mk('div','btns');
+  r.append(btn('Save key','sec',()=>{const v=i.value.trim();if(!v)return;try{Android.setKey(slot,v)}catch(e){}toast('Key saved');after()}));
+  if(hintTxt)r.append(btn('Remove','sec',()=>{try{Android.clearKey(slot)}catch(e){}after()}));
+  w.append(r);return w;
+}
+function failoverRow(){
+  return sec('',tog('Switch to the backup key at the limit','Only used when a backup key is saved',!!AIcfg.failover,v=>{AIcfg.failover=v;try{Android.setFailover(v)}catch(e){}}),
+    note2('Limits belong to a project, not a key, so a backup helps only if it comes from a different project. Use your own keys and follow the provider’s terms.'));
+}
+function pgCloud(b,q){
+  loadCfg();
+  const nm=q?'Groq':'Gemini',has=q?AIcfg.hasGroq:AIcfg.hasKey,hint=q?AIcfg.qhint:AIcfg.hint,model=q?AIcfg.qmodel:AIcfg.model;
+  const using=AIcfg.engine===(q?'groq':'gemini')&&has;
+  b.append(mk('p','lead',(using?'Ysella is using '+nm+'.':has?'Key saved. Not in use.':'Add a key to use '+nm+'.')+' Your messages are sent to '+(q?'Groq':'Google')+' to write each reply.'));
+  const ki=inp('password',has?'Saved '+hint+'. Paste to replace.':(q?'Starts with gsk_':'Starts with AIza'));
+  const msg=mk('div','');msg.id='gmsg';
+  const mi=inp('text','',model);mi.setAttribute('list','gml');
+  const dl=mk('datalist');dl.id='gml';(q?QMODELS:GMODELS).forEach(x=>{const o=mk('option');o.value=x;dl.append(o)});
+  const row=mk('div','btns');
+  row.append(btn('Test','sec',()=>{
+    const kv=ki.value.trim();if(!kv&&!has){msg.className='msg bad';msg.textContent='Paste a key first.';return}
+    msg.className='msg';msg.textContent='';msg.append(mk('span','spin'),mk('span','','Testing…'));
+    try{q?Android.testGroq(kv,mi.value.trim()):Android.testGemini(kv,mi.value.trim())}catch(e){msg.className='msg bad';msg.textContent='Works inside the Ysella app only.'}
+  }));
+  row.append(btn(using?'Save':'Use '+nm,'pri',()=>{
+    const kv=ki.value.trim();if(!kv&&!has){msg.className='msg bad';msg.textContent='Paste a key first.';return}
+    let r='';try{r=q?Android.useGroq(kv,mi.value.trim()):Android.useGemini(kv,mi.value.trim())}catch(e){}
+    if(r!=='ok'){msg.className='msg bad';msg.textContent='Could not save the key.';return}
+    loadCfg();stText();toast('Using '+nm);topUpSoon();back();
+  }));
+  b.append(sec('API key',fld('Key',ki),(()=>{const x=btn('Get a free key','ghost',()=>{try{Android.openUrl(q?'https://console.groq.com/keys':'https://aistudio.google.com/apikey')}catch(e){}});x.style.marginTop='4px';return x})(),msg,row));
+  if(has)b.append(sec('',btn('Remove saved key','ghost',()=>{try{q?Android.forgetGroq():Android.forgetKey()}catch(e){}loadCfg();stText();back()})));
+  const s3=sec('More');
+  s3.append(adv('Model',a=>{a.append(fld('Model name',mi),dl)}));
+  s3.append(adv('Backup key',a=>{a.append(keyBox(q?'qkey2':'gkey2','Backup '+nm+' key',q?AIcfg.q2:AIcfg.g2,'Second key',reload),failoverRow())}));
+  s3.append(adv('Usage and daily limit',u=>{
+    let x=null;try{x=JSON.parse(Android.getUsage())}catch(e){}
+    if(x){const t=mk('p','note','Today: '+k1(x.tin)+' in, '+k1(x.tout)+' out, '+x.treq+' requests'+(x.vreq?'. Voice audio: '+k1(x.vin+x.vout)+' tokens.':'.'));u.append(t)}
+    u.append(mk('p','cap','Daily limit'),seg([[0,'Off'],[20000,'20k'],[50000,'50k'],[100000,'100k']],S.cap||0,v=>{S.cap=v;save();refresh()}),note2('Ysella stops using the online brain once chat and voice together reach the limit.'));
+  }));
+  b.append(s3);
+}
+
+/* ---------- voice ---------- */
+function pgVoice(b){
+  loadCfg();try{LT=Android.localStatus()||LT}catch(e){}
+  const nat=!!AIcfg.hasVoiceKey,cur=S.voiceEngine||(nat?'natural':'phone'),eng=(cur==='natural'&&!nat)?'phone':cur;
+  b.append(sec('',tog('Read replies aloud','Ysella speaks every reply',!!S.speak,v=>{S.speak=v;save();if(!v)try{Android.stopSpeak()}catch(e){}})));
+  if(!hasVoice())b.append(note2('Voice works inside the Ysella app.'));
+  const pick1=k=>{if(k==='natural'&&!nat){toast('Add a Gemini key first');return}S.voiceEngine=k;save();refresh()};
+  b.append(sec('Voice',
+    choice('Natural','Expressive. Needs a Gemini key and internet.',eng==='natural',()=>pick1('natural'),nat?(voicePaused()?'Paused':''):'Needs key'),
+    choice('My voice','Your own Piper voice file. Offline.',eng==='local',()=>pick1('local'),LT==='ready'?'':LT==='loading'?'Loading':'No file'),
+    choice('Phone','Your phone’s own voice. Offline.',eng==='phone',()=>pick1('phone'))));
+  const c=sec('');
+  if(eng==='natural'){
+    if(voicePaused()){c.append(msgBox('Natural voice is off until '+new Date(S.vpause).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' (limit reached).','bad'),(()=>{const x=btn('Turn on now','sec',()=>{S.vpause=0;save();refresh()});x.style.marginTop='10px';return x})())}
+    c.append(mk('p','cap','Voice'));
+    const g=mk('div','chips');
+    [['Leda','Youthful'],['Aoede','Breezy'],['Zephyr','Bright'],['Kore','Firm'],['Sulafat','Warm'],['Despina','Smooth']].forEach(([v,d])=>{
+      const on=(S.nvoice||'Leda')===v,ch=mk('button','chip'+(on?' on':''),v+' · '+d);ch.type='button';ch.setAttribute('aria-pressed',on);
+      ch.onclick=()=>{S.nvoice=v;save();try{Android.speakNatural('Hey, it is me. How does this voice sound?',curStyle().vd,v)}catch(e){}refresh()};g.append(ch);
+    });
+    c.append(g);
+  }else if(eng==='local'){
+    const st=mk('p','cap');st.id='ltstat';st.textContent=ltLine();c.append(st);
+    const row=mk('div','btns');
+    row.append(btn(LT==='ready'||LT==='loading'?'Replace files':'Add voice files','pri',()=>{try{Android.pickVoiceFiles()}catch(e){st.textContent='Works inside the Ysella app only.'}}));
+    if(LT==='ready')row.append(btn('Preview','sec',()=>{try{Android.speakLocal(JSON.stringify(prosody('Hey, it is me. How does this voice sound?',curStyle())),S.rate||1)}catch(e){}}));
+    c.append(row);
+    if(LT!=='none')c.append((()=>{const x=btn('Remove voice','ghost',()=>{try{Android.removeLocalVoice()}catch(e){}refresh()});x.style.marginTop='4px';return x})());
+    c.append(note2('Select both files of the voice together: the .onnx file and its .json file.'));
+  }else{
+    let list=[];try{list=JSON.parse(Android.voices())}catch(e){}
+    if(!list.length)c.append(note2('No voices found. Install one in your phone’s text-to-speech settings.'));
+    else{
+      c.append(mk('p','cap','Voice'));
+      const g=mk('div','chips');
+      list.forEach((v,i)=>{
+        const on=(S.pvoice||list[0].name)===v.name,ch=mk('button','chip'+(on?' on':''),'Voice '+(i+1)+(v.q>=500?' · best':v.q>=400?' · high':'')+(v.net?' · online':''));ch.type='button';ch.setAttribute('aria-pressed',on);
+        ch.onclick=()=>{S.pvoice=v.name;save();try{Android.setVoice(v.name);Android.speakSeq(JSON.stringify(prosody('Hey, it is me. How does this voice sound?',curStyle())))}catch(e){}refresh()};g.append(ch);
+      });
+      c.append(g);
+    }
+    c.append((()=>{const x=btn('Phone voice settings','sec blk',()=>{try{Android.openTtsSettings()}catch(e){}});x.style.marginTop='14px';return x})());
+  }
+  b.append(c);
+  const s3=sec('More');
+  s3.append(adv('Speed',a=>{a.append(seg([[.8,'Slow'],[1,'Normal'],[1.25,'Fast']],Math.abs((S.rate||1)-.8)<.01?.8:Math.abs((S.rate||1)-1.25)<.01?1.25:1,r=>{S.rate=r;save();try{Android.setRate(r)}catch(e){}refresh()}),note2('Applies to My voice and Phone.'))}));
+  s3.append(adv('Natural voice keys',a=>{
+    a.append(note2('Natural voice uses your Gemini chat key unless you save a separate voice key. A key from another Google project keeps voice and chat limits apart.'));
+    a.append(keyBox('vkey','Voice key',AIcfg.v,'Starts with AIza',reload));
+    if(nat)a.append(keyBox('vkey2','Backup voice key',AIcfg.v2,'Second key',reload),failoverRow());
+  }));
+  b.append(s3,note2('Voice typing uses your phone’s speech service. Some phones send audio to Google unless an offline language pack is installed.'));
+}
+
+/* ---------- memory ---------- */
+function frow(text,fn){const r=mk('div','li');r.append((()=>{const t=mk('span','lt');t.append(mk('b','',text));return t})());const x=mk('button','tbtn','Forget');x.type='button';x.onclick=fn;r.append(x);return r}
+function pgMemory(b){
+  b.append(sec('',tog('Learn from our chats','Names, likes and plans you mention',S.nolearn!==true,v=>{S.nolearn=!v;save()})));
+  const f=sec('Remembered');
+  if(!S.facts.length)f.append(mk('p','empty','Nothing yet. Say “remember that…” or tell Ysella what you like.'));
+  S.facts.forEach((t,i)=>f.append(frow(t,()=>{S.facts.splice(i,1);save();refresh()})));
+  const a1=inp('text','Add something');a1.maxLength=80;
+  f.append(fld('Add',a1),(()=>{const x=btn('Add','sec blk',()=>{const v=a1.value.trim();if(!v)return;if(!S.facts.includes(v))S.facts.push(v);S.facts=S.facts.slice(-40);save();refresh()});x.style.marginTop='10px';return x})());
+  b.append(f);
+  if((S.notes||[]).length){const r=sec('Recent, forgotten after 2 days');S.notes.forEach((n,i)=>r.append(frow(n.t,()=>{S.notes.splice(i,1);save();refresh()})));b.append(r)}
+  if(S.summary)b.append(sec('Conversation notes',mk('p','note',S.summary),btn('Clear notes','ghost',()=>{S.summary='';S.raw=[];save();refresh()})));
+  b.append(sec('',arm('Forget everything',()=>{S.facts=[];S.notes=[];S.summary='';S.raw=[];save();toast('Memory cleared');refresh()})));
+}
+
+/* ---------- notifications: messages from Ysella, check-in, reminders ---------- */
+const TONE={warm:'soft',shy:'soft',calm:'soft',romantic:'soft',wise:'soft',funny:'bright',upbeat:'bright',hyper:'bright',enthusiastic:'bright',flirty:'bright',cold:'cool',stoic:'cool',tough:'cool',snappy:'cool',introverted:'cool'};
+function checkinText(){
+  const n=S.name?S.name:'you',t=TONE[curStyle().keys[0]]||'soft';
+  return pick({soft:[`Hey ${n}. How was your day? I’m here if you want to talk.`,`Thinking of you, ${n}. Tell me one good thing from today?`],
+    bright:[`Hey ${n}! How’s today treating you?`,`${n}, quick check-in: what made you smile today?`],
+    cool:[`Checking in, ${n}. How did today go?`,`${n}. How’s your day?`]}[t]);
+}
+function nextAt(hm){const [h,m]=String(hm||'20:00').split(':').map(Number);const d=new Date();d.setHours(h,m||0,0,0);if(d<=new Date())d.setDate(d.getDate()+1);return +d}
+function syncCheckin(){try{if(!window.Android)return;if(S.checkin&&S.checkin.on)Android.scheduleRep('checkin',nextAt(S.checkin.t),checkinText(),1);else Android.cancel('checkin')}catch(e){}}
+let _bankBusy=false;
+/* The messages Ysella sends on her own are written ahead of time by the brain, then picked by an alarm. */
+async function topUpBank(force){
+  if(_bankBusy||!AI_ON()||!window.Android)return -1;
+  let size=0;try{size=JSON.parse(Android.proactiveInfo()).bank}catch(e){}
+  const wanted=(S.proFreq||0)>0||(S.checkin&&S.checkin.on);
+  if(!wanted&&!force)return size;
+  if(!force&&(size>=4||Date.now()-(S.bankAt||0)<30*60000))return size;
+  _bankBusy=true;
+  try{
+    const sys=persona()+'\nYou are writing texts you will send on your own, without being asked.';
+    const usr=`Write 6 different texts you could send ${S.name||'them'} unprompted over the next few days. Each one is 1 or 2 sentences, in your personality. Some follow up on what they told you recently, others are a simple hello or a thoughtful question. No numbering, no quotes, one text per line.`;
+    const r=await ask(sys,[],usr,false);
+    const lines=r.text.split('\n').map(x=>x.replace(/^[\s\-*•\d.)]+/,'').replace(/^["“]+|["”]+$/g,'').trim()).filter(x=>x.length>=8&&x.length<=240);
+    const uniq=[...new Set(lines)].slice(0,8);
+    if(uniq.length){Android.setBank(JSON.stringify(uniq));S.bankAt=Date.now();save()}
+    return uniq.length;
+  }catch(e){return 0}finally{_bankBusy=false}
+}
+const topUpSoon=()=>setTimeout(()=>topUpBank(false),3000);
+function pullInbox(){
+  try{
+    const arr=JSON.parse(Android.takeInbox()||'[]');
+    arr.forEach(m=>{add('mira',m.t,m.ts);S.sent=(S.sent||[]).concat({t:m.t,ts:m.ts}).slice(-3)});
+    if(arr.length)save();
+  }catch(e){}
+}
+function pgNotif(b){
+  let pi={freq:0,sh:10,eh:21,bank:0,notif:true};try{pi=JSON.parse(Android.proactiveInfo())}catch(e){}
+  if(!pi.notif)b.append(sec('',msgBox('Notifications are turned off for Ysella.','bad'),(()=>{const x=btn('Open notification settings','sec',()=>{try{Android.openSettings('notif')}catch(e){}});x.style.marginTop='10px';return x})()));
+  const s1=sec('Messages from Ysella');
+  s1.append(mk('p','lead','Ysella texts you first as a notification. The brain writes each message.'));
+  const paused=!!S.pauseUntil&&S.pauseUntil>Date.now();
+  if(S.pauseUntil&&!paused){S.pauseUntil=0;save();try{Android.setProactive(S.proFreq||0,S.proFrom||10,S.proTo||21)}catch(e){}try{pi=JSON.parse(Android.proactiveInfo())}catch(e){}}
+  const f=paused?(S.proFreq||0):pi.freq;
+  if(paused)s1.append(li('Paused',{value:'until '+fmt(S.pauseUntil)}),btn('Resume now','sec blk',()=>{S.pauseUntil=0;save();try{Android.setProactive(S.proFreq||0,S.proFrom||10,S.proTo||21)}catch(e){}refresh()}));
+  s1.append(seg([[0,'Off'],[1,'Rarely'],[2,'Regular'],[3,'Often']],f,v=>{
+    S.pauseUntil=0;S.proFreq=v;save();try{Android.setProactive(v,S.proFrom||10,S.proTo||21)}catch(e){}
+    if(v>0)topUpBank(true);refresh();
+  }));
+  if(f>0){
+    const f1=inp('time','',pad2(S.proFrom||10)+':00'),f2=inp('time','',pad2(S.proTo||21)+':00');
+    const setH=()=>{S.proFrom=+(f1.value||'10:00').slice(0,2);S.proTo=+(f2.value||'21:00').slice(0,2);save();try{Android.setProactive(S.proFreq||0,S.proFrom,S.proTo)}catch(e){}toast('Saved')};
+    f1.onchange=setH;f2.onchange=setH;
+    const pr=mk('div','pair');pr.append(fld('From',f1),fld('Until',f2));s1.append(pr);
+    s1.append(li('Ready to send',{value:pi.bank+(pi.bank===1?' message':' messages')}));
+    if(!AI_ON())s1.append(msgBox('Set up a brain first. Without one Ysella cannot write messages.','bad'));
+    else{
+      const row=mk('div','btns');
+      const w=btn('Write messages','sec',async()=>{w.disabled=true;w.textContent='Writing…';const n=await topUpBank(true);toast(n>0?n+' messages ready':'Could not write messages');refresh()});
+      row.append(w,btn('Send a test','sec',()=>{let r='empty';try{r=Android.testProactive()}catch(e){}toast(r==='ok'?'Sent. Check your notifications':'No messages ready yet');refresh()}));
+      s1.append(row);
+    }
+    if(!paused)s1.append(mk('p','cap','Pause messages'),seg([[0,'Keep on'],[1,'1 day'],[7,'1 week']],0,v=>{if(!v)return;S.pauseUntil=Date.now()+v*864e5;save();try{Android.setProactive(0,S.proFrom||10,S.proTo||21)}catch(e){}toast('Paused');refresh()}));
+    s1.append(note2('Messages also appear in the chat when you open the app. New ones are written whenever you use Ysella.'));
+  }
+  b.append(s1);
+  const ck=S.checkin||{on:false,t:'20:00'};
+  const s2=sec('Daily check-in',tog('Check in once a day','Uses a message from Ysella when one is ready',!!ck.on,v=>{ck.on=v;ck.t=ck.t||'20:00';S.checkin=ck;save();syncCheckin();if(v)topUpBank(false);refresh()}));
+  if(ck.on){const t=inp('time','',ck.t||'20:00');t.onchange=()=>{ck.t=t.value||'20:00';S.checkin=ck;save();syncCheckin();toast('Saved')};s2.append(fld('Time',t))}
+  b.append(s2);
+  b.append(sec('Reminders',mk('p','cap','Wording of reminders in the chat'),seg([['plain','Plain'],['warm','Warm'],['playful','Playful']],S.remTone||'plain',v=>{S.remTone=v;save();refresh()}),li('Open tasks',{go:()=>page('Tasks',pgTasks)}),
+    li('Notification settings',{go:()=>{try{Android.openSettings('notif')}catch(e){}},sub:'If reminders do not arrive'}),
+    li('Allow exact reminders',{go:()=>{try{Android.openSettings('alarm')}catch(e){}},sub:'Android 12 and newer'})));
+}
+const pad2=n=>String(n).padStart(2,'0');
+
+/* ---------- appearance ---------- */
+function pgLook(b){
+  b.append(sec('Theme',seg([['','System'],['light','Light'],['dark','Dark']],S.theme||'',v=>{S.theme=v;save();applyLook();refresh()})));
+  const w=mk('div','sws');
+  [['','#1a1a18','Graphite'],['clay','#a8432a','Clay'],['forest','#2f6f57','Forest'],['ochre','#946200','Ochre']].forEach(([v,col,n])=>{
+    const s=mk('button','swc');s.type='button';s.style.background=col;s.setAttribute('aria-label',n);s.setAttribute('aria-pressed',(S.accent||'')===v);
+    s.onclick=()=>{S.accent=v;save();applyLook();refresh()};w.append(s);
+  });
+  b.append(sec('Accent',w));
+  b.append(sec('Text size',seg([[.92,'Small'],[1,'Normal'],[1.15,'Large'],[1.3,'Huge']],S.fs||1,v=>{S.fs=v;save();applyLook();refresh()})));
+  b.append(sec('Feedback',tog('Haptics','A light tap on buttons',S.haptics!==false,v=>{S.haptics=v;save()})));
+}
+
+/* ---------- privacy ---------- */
+function pgPrivacy(b){
+  let sec2={lock:false,secure:false};try{sec2=JSON.parse(Android.security())}catch(e){}
+  b.append(sec('Lock',
+    tog('App lock','Uses your phone’s PIN, pattern or fingerprint',sec2.lock,v=>{let r='ok';try{r=Android.setLock(v)}catch(e){}if(r==='no-lock'){toast('Set a screen lock on your phone first');refresh();return}toast(v?'App lock on':'App lock off')}),
+    tog('Hide in app switcher','Also blocks screenshots',sec2.secure,v=>{try{Android.setSecure(v)}catch(e){}toast(v?'Hidden':'Visible')})));
+  b.append(sec('Your data',mk('p','lead',cloudOn()?'You are using '+(groqOn()?'Groq':'Gemini')+'. Your messages, name, saved facts and open tasks are sent there to write each reply. Everything else stays on this phone. API keys are encrypted.':'Everything stays on this phone.'),
+    note2('Voice typing may use your phone’s speech service. Natural voice sends only the sentence being spoken to Gemini.')));
+  b.append(sec('Chat history',arm('Clear chat history',()=>{S.chat=[];S.raw=[];save();log.textContent='';lastRow=null;lastDay='';renderEmpty();toast('Chat cleared');back()})));
+}
+
+/* ---------- backup and erase ---------- */
+function eraseAll(full){
+  wiped=true;clearTimeout(_nt);
+  try{window.Android&&Android.wipe(!!full)}catch(e){}
+  try{localStorage.removeItem('mira.v1')}catch(e){}
+  location.reload();
+}
+window.onBackupDone=ok=>{const m=$('#dmsg');if(m){m.textContent=ok?'Backup saved.':'Could not save the backup.';m.className='msg '+(ok?'ok':'bad')}};
+window.onImport=t=>{
+  const m=$('#dmsg');
+  try{
+    const o=JSON.parse(t);if(o.app!=='mira'||!o.state||typeof o.state!=='object')throw 0;
+    wiped=true;clearTimeout(_nt);const j=JSON.stringify(o.state);
+    try{localStorage.setItem('mira.v1',j)}catch(e){}try{Android.saveState(j)}catch(e){}
+    location.reload();
+  }catch(e){if(m){m.textContent='That file is not a Ysella backup.';m.className='msg bad'}}
+};
+function pgData(b){
+  const m=mk('div','');m.id='dmsg';
+  const row=mk('div','btns');
+  row.append(btn('Back up','sec',()=>{try{Android.exportBackup(JSON.stringify({app:'mira',v:1,state:S}))}catch(e){m.className='msg bad';m.textContent='Works inside the Ysella app only.'}}),
+    btn('Restore','sec',()=>{try{Android.pickBackup()}catch(e){m.className='msg bad';m.textContent='Works inside the Ysella app only.'}}));
+  b.append(sec('Backup',mk('p','lead','Updating the app keeps your data. Make a backup before you uninstall or change phones.'),row,m));
+  b.append(sec('Erase',
+    mk('p','lead','Chats, memory, tasks, name and settings. The model and your keys stay.'),arm('Erase chats and memory',()=>eraseAll(false)),
+    mk('p','lead','Everything above, plus the model, voice files and saved keys.'),arm('Erase everything',()=>eraseAll(true))));
+}
+function pgAbout(b){
+  b.append(sec('',mk('div','wm','Ysella'),mk('p','lead','Version '+VER)));
+  b.append(sec('Credits',mk('p','lead','Qwen and Gemma models, MediaPipe, sherpa-onnx, eSpeak NG data and Piper voices belong to their authors. Gemini and Groq are used only when you add your own key.')));
+  b.append(sec('Please note',mk('p','lead','Ysella is an AI and can be wrong. Do not rely on her for medical, legal or financial decisions. In a crisis, contact a local emergency number or someone you trust.')));
+}
+
+/* ---------- tasks ---------- */
+const dueLabel=t=>t.due?fmt(t.due):'No time';
+function advance(t){const d=new Date(t.due);while(+d<=Date.now())d.setDate(d.getDate()+t.rep);t.due=+d;t.fired=false}
+function pgTasks(b){
+  let rep=0;
+  const i=inp('text','Call mom at 6pm');i.maxLength=120;i.setAttribute('autocapitalize','sentences');
+  const sg=mk('div');
+  const drawSeg=()=>{sg.textContent='';sg.append(seg([[0,'Once'],[1,'Daily'],[7,'Weekly']],rep,v=>{rep=v;drawSeg()}))};drawSeg();
+  const go=()=>{const v=i.value.trim();if(!v)return;addTask(v,rep||null);toast('Added');refresh()};
+  i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+  b.append(sec('New reminder',fld('What and when',i),sg,(()=>{const x=btn('Add','pri blk',go);x.style.marginTop='14px';return x})(),note2('Try “drink water in 10 minutes” or “gym tomorrow at 7am”.')));
+  const open=S.tasks.filter(t=>!t.done).sort((a,c)=>(a.due||9e15)-(c.due||9e15)),done=S.tasks.filter(t=>t.done);
+  const s=sec('To do');
+  if(!open.length)s.append(mk('p','empty','Nothing pending.'));
+  open.forEach(t=>{
+    const r=mk('div','li');const k=mk('button','ck');k.type='button';k.setAttribute('aria-label','Mark done');
+    k.onclick=()=>{
+      hap();
+      if(t.rep>0){advance(t);try{Android.scheduleRep(String(t.id),t.due,t.text,t.rep)}catch(e){}toast('Next: '+fmt(t.due))}
+      else{t.done=true;try{Android.cancel(String(t.id))}catch(e){}}
+      save();refresh();
+    };
+    const tx=mk('span','lt');tx.append(mk('b','',t.text),mk('small',t.due&&t.due<Date.now()?'late':'',dueLabel(t)+(t.rep===1?' · daily':t.rep===7?' · weekly':'')));
+    const sn=mk('button','tbtn sn','Snooze');sn.type='button';
+    sn.onclick=()=>{
+      if(t.rep>0){try{Android.schedule(String(t.id)+'s',Date.now()+36e5,t.text)}catch(e){}}
+      else{t.due=Date.now()+36e5;t.fired=false;try{Android.scheduleRep(String(t.id),t.due,t.text,0)}catch(e){}save()}
+      toast('Snoozed for 1 hour');refresh()};
+    const x=mk('button','tbtn','Delete');x.type='button';
+    x.onclick=()=>{S.tasks=S.tasks.filter(z=>z.id!==t.id);try{Android.cancel(String(t.id))}catch(e){}save();refresh()};
+    if(t.due&&t.due<Date.now())r.append(k,tx,sn,x);else r.append(k,tx,x);s.append(r);
+  });
+  b.append(s);
+  if(done.length){
+    const d=sec('');
+    d.append(adv('Completed ('+done.length+')',a=>{
+      done.forEach(t=>{const r=mk('div','li done');const k=mk('button','ck on');k.type='button';k.setAttribute('aria-label','Mark not done');
+        k.onclick=()=>{t.done=false;if(t.due>Date.now())try{Android.scheduleRep(String(t.id),t.due,t.text,t.rep||0)}catch(e){}save();refresh()};
+        const tx=mk('span','lt');tx.append(mk('b','',t.text));r.append(k,tx);a.append(r)});
+      a.append(btn('Clear completed','ghost',()=>{S.tasks=S.tasks.filter(t=>!t.done);save();refresh()}));
+    }));
+    b.append(d);
+  }
+}
+
+/* ---------- first run ---------- */
+let obOn=false,obStep=0,obKey='';
+function onboard(){
+  obOn=true;const p=$('#page');p.classList.add('on');p.textContent='';
+  const body=mk('div','pb');const w=mk('div','ob');body.append(w);p.append(body);
+  const nextBtn=(label,fn,dis)=>{const x=btn(label,'pri blk',fn);x.disabled=!!dis;return x};
+  const finish=async()=>{
+    obOn=false;S.onboarded=true;save();$('#page').classList.remove('on');loadCfg();stText();syncCheckin();
+    const em=$('#empty');if(em)em.remove();
+    if(S.chat.length===0){const dling=['running','paused','installing'].includes(dlState().state);await say(`Hello${S.name?', '+S.name:''}. I’m Ysella.`+(AI_ON()?' What’s on your mind?':dling?' My model is downloading. Settings > Brain shows the progress.':' Send me a message and I will help you set up a model.'),700)}
+    S.last=Date.now();save();
+  };
+  const steps=n=>mk('div','steps','Step '+n+' of 4');
+  if(obStep===0){
+    w.append(steps(1),mk('div','wm','Ysella'),mk('p','lead','A private companion for conversation and reminders.'));
+    const i=inp('text','Your name',S.name||'');i.maxLength=24;i.setAttribute('autocapitalize','words');
+    const nx=nextBtn('Continue',()=>{S.name=i.value.trim().slice(0,24);save();obStep=1;onboard()},!i.value.trim());
+    i.oninput=()=>{nx.disabled=!i.value.trim()};
+    w.append(fld('What should she call you?',i),mk('div','fill'),nx,btn('Skip','ghost blk',()=>{obStep=0;finish()}));
+  }else if(obStep===1){
+    w.append(steps(2),mk('h2','','Her personality'),mk('p','lead','Choose up to three. You can change this later.'));
+    const sel=new Set((S.styles||['warm']).filter(k=>STYLES[k]));const g=mk('div','chips');
+    ['warm','funny','calm','upbeat','shy','tough','wise','snappy'].forEach(k=>{
+      const c=mk('button','chip'+(sel.has(k)?' on':''),STYLES[k].n);c.type='button';c.setAttribute('aria-pressed',sel.has(k));
+      c.onclick=()=>{if(sel.has(k)){if(sel.size>1)sel.delete(k)}else if(sel.size<3)sel.add(k);S.styles=[...sel];save();onboard()};g.append(c);
+    });
+    w.append(g,mk('div','fill'),nextBtn('Continue',()=>{obStep=2;onboard()}));
+  }else if(obStep===2){
+    w.append(steps(3),mk('h2','','Her brain'),mk('p','lead','Ysella replies through a model. Pick one now or later in Settings.'));
+    const cur=obKey||'model';
+    [['model','Built-in model','Recommended. Downloads once (547 MB), then works offline.'],['gemini','Gemini','Smarter. Needs your own free key.'],['groq','Groq','Very fast. Needs your own free key.'],['later','Later','Ysella will ask again when you send your first message.']].forEach(([k,n,d])=>w.append(choice(n,d,cur===k,()=>{obKey=k;onboard()})));
+    let ki=null;
+    if(cur==='gemini'||cur==='groq'){ki=inp('password',cur==='groq'?'Starts with gsk_':'Starts with AIza');w.append(fld('API key',ki),btn('Get a free key','ghost',()=>{try{Android.openUrl(cur==='groq'?'https://console.groq.com/keys':'https://aistudio.google.com/apikey')}catch(e){}}))}
+    const err=mk('div','');
+    w.append(err,mk('div','fill'),nextBtn('Continue',()=>{
+      try{
+        if(cur==='gemini'&&ki&&ki.value.trim())Android.useGemini(ki.value.trim(),AIcfg.model);
+        else if(cur==='groq'&&ki&&ki.value.trim())Android.useGroq(ki.value.trim(),AIcfg.qmodel);
+        else if(cur==='model'){if(!startModelDownload(MODELS[0],e=>{err.textContent='';err.append(msgBox(e,'bad'))}))return}
+      }catch(e){}
+      loadCfg();stText();obStep=3;onboard();
+    }));
+  }else{
+    w.append(steps(4),mk('h2','','Messages from Ysella'),mk('p','lead','Ysella can text you first, as a notification. You can change this any time.'));
+    w.append(seg([[0,'Off'],[1,'Rarely'],[2,'Regular']],S.proFreq||0,v=>{S.proFreq=v;save();try{Android.setProactive(v,S.proFrom||10,S.proTo||21)}catch(e){}onboard()}));
+    w.append(mk('div','fill'),nextBtn('Start',finish));
+  }
+}
+
+/* ---------- voice: dictation and hands-free chat ---------- */
+let voiceOn=false,speaking=false,vRetry=0,dictating=false,naturalDown=false,lastSpoken='';
+const spoken=()=>hasVoice()&&(voiceOn||S.speak);
+const hasVoice=()=>!!(window.Android&&Android.listen);
+function vstate(t){$('#vbar').hidden=!voiceOn;if(t)$('#vs').textContent=t;$('#vc').classList.toggle('on',voiceOn)}
+function cleanSpeech(t){return String(t).replace(/\p{Extended_Pictographic}\uFE0F?/gu,'').replace(/[*_`#~]/g,'').replace(/\s+/g,' ').trim()}
+let LT='none';
+const voiceKind=()=>{const e=S.voiceEngine||(AIcfg.hasVoiceKey?'natural':'phone');if(e==='local'&&LT==='ready')return 'local';if(e==='natural'&&AIcfg.hasVoiceKey)return 'natural';return 'phone'};
+function ltLine(){return LT==='ready'?'Your voice is loaded and ready.':LT==='loading'?'Loading your voice…':/^copying/.test(LT)?'Copying '+LT.slice(8):/^error/.test(LT)?'Could not load it: '+LT.slice(7):'No voice added yet.'}
+window.onLocalTts=x=>{LT=x;const e=$('#ltstat');if(e)e.textContent=ltLine()};
+let _lf=0;
+window.onLocalFail=m=>{speaking=false;if(Date.now()-_lf>60000){_lf=Date.now();note('Your voice could not speak that ('+String(m).slice(0,60)+').')}window.onSpeakDone()};
+const voicePaused=()=>Date.now()<(S.vpause||0);
+/* Phone voice: one utterance per sentence, each with its own speed, pitch and pause, so it carries feeling. */
+function prosody(t,st){
+  const parts=t.match(/[^.!?…]+(?:\.\.\.|[.!?…])*/g)||[t];
+  return parts.map(x=>{
+    x=x.trim();if(!x)return null;
+    let r=st.vr,p=st.vp,pause=170;
+    if(/!/.test(x)){r*=1.07;p*=1.1;pause=130}
+    if(/\?\s*$/.test(x)){p*=1.07;pause=210}
+    if(/\.\.\.|…/.test(x)){r*=.88;p*=.96;pause=380}
+    if(/\b(sorry|sad|miss|hurt|hard|tired|lonely|worried)\b/i.test(x)){r*=.88;p*=.93;pause=300}
+    if(/\b(haha|hehe|lol|love|great|awesome|yay|congrats)\b/i.test(x)){r*=1.05;p*=1.08}
+    if(/^[A-Z\s!?']{6,}$/.test(x)){r*=1.1;p*=1.08}
+    return{t:x,r:+r.toFixed(2),p:+p.toFixed(2),pause};
+  }).filter(Boolean);
+}
+/* Natural voice: a short "say it like this" cue built from the personality and the words. */
+function emoDirection(t,st){
+  const b=[st.vd];
+  if(/!{2,}|[A-Z]{4,}/.test(t))b.push('with extra excitement');else if(/!/.test(t))b.push('with energy');
+  if(/\?\s*$/.test(t))b.push('with curiosity');
+  if(/\.\.\.|…/.test(t))b.push('with gentle pauses');
+  if(/\b(sorry|sad|miss|hurt|hard|tired|lonely|worried)\b/i.test(t))b.push('with soft sympathy');
+  if(/\b(haha|hehe|lol)\b/i.test(t))b.push('with a little laugh');
+  return b.slice(0,3).join(', ');
+}
+function speakPhone(c){try{Android.speakSeq(JSON.stringify(prosody(c,curStyle())));return true}catch(e){return false}}
+function speakReply(t){
+  if(!hasVoice()||!(voiceOn||S.speak))return false;
+  const c=cleanSpeech(t);if(!c)return false;
+  lastSpoken=c;
+  try{
+    if(voiceKind()==='natural'){
+      /* Natural voice never falls back to the phone voice: if it is paused or over the daily limit, replies stay text. */
+      if(voicePaused()||capHit())return false;
+      speaking=true;if(voiceOn)vstate('Speaking…');
+      Android.speakNatural(c,emoDirection(c,curStyle()),S.nvoice||'Leda');
+    }else if(voiceKind()==='local'){
+      speaking=true;if(voiceOn)vstate('Speaking…');
+      Android.speakLocal(JSON.stringify(prosody(c,curStyle())),S.rate||1);
+    }else{
+      speaking=true;if(voiceOn)vstate('Speaking…');
+      if(!speakPhone(c)){speaking=false;return false}
+    }
+  }catch(e){speaking=false;return false}
+  return true;
+}
+let _fn=0;
+window.onNaturalFail=m=>{
+  m=String(m);speaking=false;
+  if(/429/.test(m)){
+    S.vpause=Date.now()+15*60000;save();
+    note('Natural voice hit its limit (429). Voice is off until '+new Date(S.vpause).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'. Chat keeps working, and you can turn voice back on in Menu > Voice.');
+  }else if(Date.now()-_fn>60000){
+    _fn=Date.now();
+    note(/50\d/.test(m)?'Gemini voice is busy, so I skipped speaking that one.':'Natural voice is unavailable ('+m.slice(0,50)+').');
+  }
+  window.onSpeakDone();
+};
+let _swk='',_swt=0;
+window.onSwitch=(what,how)=>{
+  const k=what+how;if(k===_swk&&Date.now()-_swt<600000)return;_swk=k;_swt=Date.now();
+  note('The '+(what==='voice'?'voice':'chat')+' hit its limit, so I switched to the '+how+'.');
+};
+window.onSpeakDone=()=>{speaking=false;if(voiceOn)setTimeout(()=>{if(voiceOn&&!busy&&!speaking)micStart()},300)};
+function micStart(){
+  if(!hasVoice())return;
+  try{Android.stopSpeak()}catch(e){}
+  speaking=false;
+  if(voiceOn)vstate('Listening…');else{dictating=true;$('#mic').classList.add('on')}
+  try{Android.listen()}catch(e){}
+}
+function micStop(){dictating=false;$('#mic').classList.remove('on');try{Android.stopListen()}catch(e){}}
+function stopVoice(msg){
+  const was=voiceOn;voiceOn=false;speaking=false;vRetry=0;dictating=false;
+  try{Android.stopSpeak();Android.stopListen()}catch(e){}
+  $('#mic').classList.remove('on');vstate('');
+  if(msg&&was)note(msg);
+  if(was)setTimeout(compactIfNeeded,1500);
+}
+window.onHidden=()=>stopVoice();
+window.onSpeech=(t,fin)=>{
+  t=String(t||'').trim();
+  if(voiceOn){
+    if(!fin){$('#vs').textContent=t?'“'+t.slice(-60)+'”':'Listening…';return}
+    if(!t){window.onSpeechErr('7');return}
+    vRetry=0;vstate('Thinking…');send(t);
+  }else{
+    $('#in').value=t;
+    if(fin){dictating=false;$('#mic').classList.remove('on');$('#in').focus()}
+  }
+};
+window.onSpeechErr=c=>{
+  c=String(c);
+  if(c==='5')return;
+  dictating=false;$('#mic').classList.remove('on');
+  if(c==='permission'){stopVoice();note('Allow microphone access, then tap the mic again.');return}
+  if(c==='unavailable'){stopVoice();note('Voice input is not available on this phone.');return}
+  if(!voiceOn){if(c!=='7'&&c!=='6')note('I could not hear you. Check your connection or install an offline language pack.');return}
+  if((c==='7'||c==='6')&&vRetry<2){vRetry++;setTimeout(()=>{if(voiceOn&&!busy&&!speaking)micStart()},300);return}
+  if(c==='8'&&vRetry<3){vRetry++;setTimeout(()=>{if(voiceOn&&!busy&&!speaking)micStart()},700);return}
+  stopVoice('Voice chat paused. Tap the wave icon to continue.');
+};
+window.onMicGranted=()=>{try{Android.listen()}catch(e){}};
+function initUI(){
+  applyLook();
+  $('#mn').onclick=()=>{loadCfg();page('Settings',pgSettings)};
+  $('#tk').onclick=()=>page('Tasks',pgTasks);
+  $('#scrim').onclick=hideActions;
+  const inpEl=$('#in'),fit=()=>{inpEl.style.height='auto';inpEl.style.height=Math.min(inpEl.scrollHeight,120)+'px';$('#send').disabled=!inpEl.value.trim()};
+  inpEl.addEventListener('input',fit);
+  inpEl.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&S.enterSends!==false){e.preventDefault();const f=$('#f');f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))}
+  });
+  $('#f').onsubmit=e=>{e.preventDefault();const v=inpEl.value;if(!v.trim())return;inpEl.value='';fit();hap();send(v)};
+  fit();
+  let lp=0;
+  log.addEventListener('touchstart',e=>{const b=e.target.closest&&e.target.closest('.b');if(!b||b.querySelector('.dots'))return;lp=setTimeout(()=>showActions(b.parentElement),480)},{passive:true});
+  ['touchend','touchmove','touchcancel'].forEach(t=>log.addEventListener(t,()=>clearTimeout(lp),{passive:true}));
+  log.addEventListener('contextmenu',e=>{const b=e.target.closest&&e.target.closest('.b');if(b){e.preventDefault();if(!b.querySelector('.dots'))showActions(b.parentElement)}});
+  window.addEventListener('online',syncNet);window.addEventListener('offline',syncNet);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullInbox();syncNet()}});
+  if(hasVoice()){
+    $('#vc').hidden=false;$('#mic').hidden=false;
+    try{Android.setRate(S.rate||1)}catch(e){}
+    try{LT=Android.localStatus()||'none'}catch(e){}
+    $('#vc').onclick=()=>{if(voiceOn){stopVoice('Voice chat ended');return}if(dictating)micStop();voiceOn=true;vRetry=0;vstate('Listening…');micStart()};
+    $('#mic').onclick=()=>{if(voiceOn)return;dictating?micStop():micStart()};
+    $('#vend').onclick=()=>stopVoice('Voice chat ended');
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});
+  }
+  /* alarms can be lost when the phone restarts or the app is updated, so set them again */
+  try{
+    S.tasks.filter(t=>!t.done&&t.rep>0&&t.due<=Date.now()).forEach(advance);
+    if(window.Android)S.tasks.filter(t=>!t.done&&t.due>Date.now()).forEach(t=>Android.scheduleRep(String(t.id),t.due,t.text,t.rep||0));
+  }catch(e){}
+}
+
+/* ---------- flow ---------- */
+let busy=false,nudged=false,idle;
+async function waitLocal(){
+  const t0=Date.now();
+  while(AIcfg.engine==='local'&&AIcfg.hasModel&&(LS==='loading'||/^copying/.test(LS))&&Date.now()-t0<60000)await new Promise(r=>setTimeout(r,400));
+}
+async function retryReply(text){
+  if(busy)return;busy=true;
+  try{await aiReply(text)}catch(e){errorCard('Something went wrong.',()=>retryReply(text))}finally{busy=false}
+}
+async function send(text){
+  text=text.trim();if(!text||busy)return;
+  busy=true;const em=$('#empty');if(em)em.remove();dropCards();
+  add('me',text);S.last=Date.now();save();
+  try{
+    await waitLocal();
+    const r=brain(text);
+    if(r==='__NOAI__')needBrain(text);
+    else if(r===null)await aiReply(text);
+    else await say(r);
+  }catch(e){errorCard('Something went wrong.',()=>retryReply(text))}
+  finally{busy=false;if(voiceOn&&!speaking)setTimeout(()=>{if(voiceOn&&!busy&&!speaking)micStart()},250)}
+}
+function startAssist(){
+  loadCfg();stText();initUI();
+  const as=$('#assist'),t=$('#as-t'),mic=$('#as-mic'),log=$('#log');
+  let reply='',muted=false;
+  const setT=x=>{t.textContent=x||''};
+  $('#as-h').textContent='Let’s talk'+(S.name?', '+S.name:'');
+  const br=activeBrain();$('#as-brain').textContent=br==='Not set'?'No brain set':br;
+  window.compactIfNeeded=()=>{};window.topUpBank=()=>{};
+  const sr=window.speakReply;window.speakReply=x=>muted?false:sr(x);
+  window.note=x=>{reply='';setT(x)};
+  window.onMicGranted=()=>{if(!voiceOn)$('#vc').click()};
+  const ms=window.micStart;let hold=false;
+  window.micStart=()=>{
+    if(muted&&reply&&!hold){hold=true;setTimeout(()=>{hold=false;if(voiceOn&&!busy&&!speaking)ms()},Math.min(7000,1500+reply.length*40));return}
+    ms();
+  };
+  const close=()=>{stopVoice();try{Android.closeAssist()}catch(e){}};
+  new MutationObserver(()=>{
+    const rows=[...log.querySelectorAll('.row')],last=rows[rows.length-1];if(!last)return;
+    if(last.classList.contains('card')){reply='';setT((last.querySelector('p')||{}).textContent||'');return}
+    if(last.classList.contains('me'))return;
+    const b=last.querySelector('.b');
+    if(b&&!b.querySelector('.dots')&&b.textContent){reply=b.textContent;setT(reply)}
+  }).observe(log,{childList:true,subtree:true,characterData:true});
+  new MutationObserver(()=>{
+    const v=$('#vs').textContent;
+    if(/^(Listening|Thinking)/.test(v)||v.startsWith('“')){reply='';setT(v)}
+  }).observe($('#vs'),{childList:true,characterData:true,subtree:true});
+  new MutationObserver(()=>mic.classList.toggle('on',voiceOn)).observe($('#vc'),{attributes:true,attributeFilter:['class']});
+  mic.onclick=()=>{if(voiceOn){stopVoice();reply='';setT('Tap the mic to talk')}else $('#vc').click()};
+  $('#as-spk').onclick=e=>{muted=!muted;e.currentTarget.classList.toggle('off',muted);if(muted){try{Android.stopSpeak()}catch(_){}}};
+  $('#as-x').onclick=close;
+  $('#as-exp').onclick=()=>{stopVoice();try{Android.openApp()}catch(e){}};
+  as.addEventListener('click',e=>{if(e.target===as)close()});
+  as.hidden=false;
+  if(!hasVoice()){setT('Voice input is not available here.');return}
+  setTimeout(()=>{if(!voiceOn)$('#vc').click()},450);
+}
+async function start(){
+  if(ASSIST){startAssist();return}
+  loadCfg();bars();stText();initUI();
+  S.chat.forEach(c=>add(c.who,c.text,c.ts,false));
+  if(!S.chat.length)renderEmpty();
+  tkBadge();checkDue();setInterval(checkDue,10000);
+  try{if(window.Android&&Android.llmStatus)onLlmStatus(Android.llmStatus())}catch(e){}
+  pullInbox();setInterval(pullInbox,60000);
+  syncNet();syncCheckin();
+  if(S.pauseUntil&&S.pauseUntil<=Date.now()){S.pauseUntil=0;save();try{Android.setProactive(S.proFreq||0,S.proFrom||10,S.proTo||21)}catch(e){}}
+  try{Android.ensureProactive()}catch(e){}
+  if(!S.onboarded&&!S.chat.length&&!S.name){onboard();return}
+  S.onboarded=true;S.last=Date.now();save();
+  setTimeout(()=>topUpBank(false),15000);
+}
+start();
+
+</script>
+</body>
+</html>

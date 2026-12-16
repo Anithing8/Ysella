@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light parent keeps WebView and system dialogs behaving exactly as before; only the launch surfaces turn dark. -->
+    <style name="Theme.App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_window</item>
+        <item name="android:statusBarColor">@color/mira_splash</item>
+        <item name="android:navigationBarColor">@color/mira_splash</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <!-- The assistant sheet: transparent window with a dimmed backdrop, so the app underneath stays visible. -->
+    <style name="Theme.App.Assist" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Translucent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <!-- Native screens draw their own colours in code, so the window needs no splash background. -->
+    <style name="Theme.App.Native" parent="@android:style/Theme.Material.Light.NoActionBar"/>
+</resources>

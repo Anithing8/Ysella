@@ -1,0 +1,146 @@
+package app.ysella.chat
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.webkit.WebView
+import org.json.JSONObject
+import java.util.Locale
+
+/** Speech to text (SpeechRecognizer) and text to speech (TextToSpeech). Results go back to the page as JS calls. */
+class Voice(private val a: MainActivity, private val web: WebView) {
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var rate = 1f
+    private var rec: SpeechRecognizer? = null
+
+    private fun js(code: String) { web.post { web.evaluateJavascript(code, null) } }
+    private fun done() = js("window.onSpeakDone&&onSpeakDone()")
+
+    init {
+        tts = TextToSpeech(a) { st ->
+            ttsReady = st == TextToSpeech.SUCCESS
+            if (ttsReady) {
+                tts?.language = Locale.getDefault()
+                applyVoice()
+                tts?.setSpeechRate(rate)
+                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(id: String?) {}
+                    override fun onDone(id: String?) { if (id == "mira" || id == "mira_last") done() }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(id: String?) { if (id == "mira" || id == "mira_last") done() }
+                })
+            }
+        }
+    }
+
+    fun speak(text: String) {
+        val t = tts
+        if (!ttsReady || t == null) { done(); return }
+        t.setSpeechRate(rate)
+        if (t.speak(text.take(1500), TextToSpeech.QUEUE_FLUSH, null, "mira") != TextToSpeech.SUCCESS) done()
+    }
+
+    private fun applyVoice() {
+        val t = tts ?: return
+        val want = a.prefs.getString("ttsvoice", "") ?: ""
+        try {
+            val v = if (want.isNotEmpty()) t.voices?.firstOrNull { it.name == want } else bestVoices().firstOrNull()
+            if (v != null) t.voice = v
+        } catch (_: Throwable) {}
+    }
+
+    /** Installed voices for the phone language, offline ones first, then by quality. */
+    private fun bestVoices(): List<android.speech.tts.Voice> {
+        val lang = Locale.getDefault().language
+        return (tts?.voices ?: emptySet()).filter { it.locale.language == lang && !it.features.contains("notInstalled") }
+            .sortedWith(compareBy<android.speech.tts.Voice> { it.isNetworkConnectionRequired }.thenByDescending { it.quality })
+    }
+
+    fun voices(): String {
+        val arr = org.json.JSONArray()
+        try {
+            bestVoices().take(12).forEach {
+                arr.put(JSONObject().put("name", it.name).put("q", it.quality).put("net", it.isNetworkConnectionRequired))
+            }
+        } catch (_: Throwable) {}
+        return arr.toString()
+    }
+
+    fun setVoice(name: String) { a.prefs.edit().putString("ttsvoice", name).apply(); applyVoice() }
+
+    /** Speaks sentences one after another, each with its own speed and pitch so the delivery has emotion. */
+    fun speakSeq(json: String) {
+        val t = tts
+        if (!ttsReady || t == null) { done(); return }
+        try {
+            val arr = org.json.JSONArray(json)
+            if (arr.length() == 0) { done(); return }
+            t.stop()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                t.setSpeechRate((o.optDouble("r", 1.0).toFloat() * rate).coerceIn(0.5f, 2f))
+                t.setPitch(o.optDouble("p", 1.0).toFloat().coerceIn(0.6f, 1.6f))
+                val last = i == arr.length() - 1
+                t.speak(o.getString("t"), if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, if (last) "mira_last" else "mira_$i")
+                val pause = o.optInt("pause", 0)
+                if (pause > 0 && !last) t.playSilentUtterance(pause.toLong(), TextToSpeech.QUEUE_ADD, "mira_p$i")
+            }
+            t.setPitch(1f)
+        } catch (_: Throwable) { done() }
+    }
+
+    fun stopSpeak() { try { tts?.stop() } catch (_: Throwable) {} }
+
+    fun setRate(r: Float) { rate = r.coerceIn(0.5f, 2f); try { tts?.setSpeechRate(rate) } catch (_: Throwable) {} }
+
+    private fun first(b: Bundle?): String =
+        b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+
+    fun listen() {
+        a.runOnUiThread {
+            if (!SpeechRecognizer.isRecognitionAvailable(a)) { js("window.onSpeechErr&&onSpeechErr('unavailable')"); return@runOnUiThread }
+            if (a.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                a.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2)   // result arrives in MainActivity
+                return@runOnUiThread
+            }
+            try { rec?.destroy() } catch (_: Throwable) {}
+            val r = SpeechRecognizer.createSpeechRecognizer(a)
+            rec = r
+            r.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(p: Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(v: Float) {}
+                override fun onBufferReceived(b: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onError(e: Int) { js("window.onSpeechErr&&onSpeechErr('$e')") }
+                override fun onResults(b: Bundle?) { js("window.onSpeech&&onSpeech(${JSONObject.quote(first(b))},true)") }
+                override fun onPartialResults(b: Bundle?) {
+                    val t = first(b)
+                    if (t.isNotEmpty()) js("window.onSpeech&&onSpeech(${JSONObject.quote(t)},false)")
+                }
+                override fun onEvent(t: Int, p: Bundle?) {}
+            })
+            val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            r.startListening(i)
+        }
+    }
+
+    fun stopListen() { a.runOnUiThread { try { rec?.cancel() } catch (_: Throwable) {} } }
+    fun stopAll() { stopSpeak(); stopListen() }
+
+    fun release() {
+        try { tts?.stop(); tts?.shutdown() } catch (_: Throwable) {}
+        a.runOnUiThread { try { rec?.destroy() } catch (_: Throwable) {} }
+    }
+}

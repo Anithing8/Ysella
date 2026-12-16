@@ -1,0 +1,79 @@
+name: Build Ysella APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept Android SDK licenses (SDK is preinstalled on the runner)
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Inject App Icon
+        run: |
+          if [ ! -f "icon.png" ]; then
+            echo "::error::icon.png not found in repository root"
+            exit 1
+          fi
+
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+
+          RES_DIR="app/src/main/res"
+          MANIFEST="app/src/main/AndroidManifest.xml"
+
+          # 1. Generate all launcher icon densities from icon.png
+          for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+            density="${spec%%:*}"
+            size="${spec##*:}"
+            mkdir -p "$RES_DIR/mipmap-${density}"
+            convert icon.png -resize "${size}x${size}" "$RES_DIR/mipmap-${density}/ic_launcher.png"
+            cp "$RES_DIR/mipmap-${density}/ic_launcher.png" "$RES_DIR/mipmap-${density}/ic_launcher_round.png"
+          done
+
+          # 2. Point AndroidManifest.xml to @mipmap/ic_launcher in the runner workspace
+          python3 -c '
+          import re, pathlib
+          p = pathlib.Path("app/src/main/AndroidManifest.xml")
+          txt = p.read_text()
+          txt = re.sub(r"\s*android:(roundIcon|icon)=\"[^\"]*\"", "", txt)
+          txt = re.sub(r"<application\b", "<application android:icon=\"@mipmap/ic_launcher\" android:roundIcon=\"@mipmap/ic_launcher_round\"", txt, count=1)
+          p.write_text(txt)
+          '
+
+      - name: Fetch sherpa-onnx and espeak-ng-data (for "My voice")
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/fetch-sherpa.sh
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon
+
+      - name: Keep APK as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ysella-apk
+          path: app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish APK to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Ysella 1.0 (build ${{ github.run_number }})
+          files: app/build/outputs/apk/release/app-release.apk

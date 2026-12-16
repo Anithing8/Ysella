@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Warm near-black, so launch never shows a bright screen. -->
+    <color name="mira_splash">#111110</color>
+</resources>
