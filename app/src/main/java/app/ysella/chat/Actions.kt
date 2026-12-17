@@ -321,14 +321,21 @@ class Actions(private val a: MainActivity) {
         return if (l.isEmpty()) tail else "I can " + l.dropLast(1).joinToString(", ") + (if (l.size > 1) " and " else "") + l.last() + ". " + tail
     }
 
-    private fun torch(v: Boolean): String = try {
-        val cm = a.getSystemService(CameraManager::class.java)
-        val id = cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
-            ?: return "This phone has no flashlight."
-        cm.setTorchMode(id, v)
-        a.prefs.edit().putBoolean("torch", v).apply()
-        if (v) "Flashlight on." else "Flashlight off."
-    } catch (_: Throwable) { "I couldn't reach the flashlight." }
+    private fun torch(v: Boolean): String {
+        return try {
+            val cm = a.getSystemService(CameraManager::class.java)
+            val id = cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
+            if (id == null) {
+                "This phone has no flashlight."
+            } else {
+                cm.setTorchMode(id, v)
+                a.prefs.edit().putBoolean("torch", v).apply()
+                if (v) "Flashlight on." else "Flashlight off."
+            }
+        } catch (_: Throwable) {
+            "I couldn't reach the flashlight."
+        }
+    }
 
     private fun nice(h: Int, m: Int): String {
         val c = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m) }
