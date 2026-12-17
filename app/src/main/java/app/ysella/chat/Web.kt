@@ -51,6 +51,57 @@ object Web {
         return JSONObject().put("title", p.optString("title")).put("text", text).put("url", p.optString("fullurl"))
     }
 
+    private val statRe = Regex("^(population|area|capital) of (.+)$", RegexOption.IGNORE_CASE)
+
+    private fun wdLabel(id: String): String? {
+        val raw = get("https://www.wikidata.org/w/api.php?action=wbgetentities&ids=$id&props=labels&languages=en&format=json") ?: return null
+        return JSONObject(raw).optJSONObject("entities")?.optJSONObject(id)?.optJSONObject("labels")?.optJSONObject("en")?.optString("value")
+    }
+
+    /** Exact figures (population, area, capital) straight from Wikidata, so a number is never left to a guess. */
+    private fun stat(q: String): JSONObject? {
+        val m = statRe.find(q.trim().removeSuffix("?")) ?: return null
+        val kind = m.groupValues[1].lowercase(Locale.ROOT)
+        val subject = m.groupValues[2].trim().removePrefix("the ").trim()
+        if (subject.length < 2) return null
+        val s = get("https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${enc(subject)}&language=en&limit=1&format=json") ?: return null
+        val hit = JSONObject(s).optJSONArray("search")?.optJSONObject(0) ?: return null
+        val id = hit.optString("id"); if (id.isEmpty()) return null
+        val label = hit.optString("label").ifEmpty { subject }
+        val prop = when (kind) { "population" -> "P1082"; "area" -> "P2046"; else -> "P36" }
+        val c = get("https://www.wikidata.org/w/api.php?action=wbgetclaims&entity=$id&property=$prop&format=json") ?: return null
+        val arr = JSONObject(c).optJSONObject("claims")?.optJSONArray(prop) ?: return null
+        if (arr.length() == 0) return null
+        // prefer the claim marked preferred, otherwise the one with the latest date
+        var best: JSONObject? = null; var bestKey = ""
+        for (i in 0 until arr.length()) {
+            val cl = arr.getJSONObject(i)
+            val rank = cl.optString("rank")
+            if (rank == "deprecated") continue
+            val t = cl.optJSONObject("qualifiers")?.optJSONArray("P585")?.optJSONObject(0)
+                ?.optJSONObject("datavalue")?.optJSONObject("value")?.optString("time") ?: ""
+            val key = (if (rank == "preferred") "1" else "0") + t
+            if (best == null || key > bestKey) { best = cl; bestKey = key }
+        }
+        val dv = best?.optJSONObject("mainsnak")?.optJSONObject("datavalue")?.optJSONObject("value") ?: return null
+        val year = Regex("\\d{4}").find(bestKey.drop(1))?.value
+        val text = when (kind) {
+            "population" -> {
+                val n = dv.optString("amount").removePrefix("+").toDoubleOrNull() ?: return null
+                "Population of $label: " + String.format(Locale.US, "%,d", n.toLong()) + if (year != null) " (as of $year)." else "."
+            }
+            "area" -> {
+                val n = dv.optString("amount").removePrefix("+").toDoubleOrNull() ?: return null
+                "Area of $label: " + String.format(Locale.US, "%,d", n.toLong()) + " square kilometres."
+            }
+            else -> {
+                val cap = dv.optString("id").takeIf { it.isNotEmpty() }?.let { wdLabel(it) } ?: return null
+                "Capital of $label: $cap."
+            }
+        }
+        return JSONObject().put("text", text).put("src", "Wikidata")
+    }
+
     private fun ddg(q: String): JSONObject? {
         val raw = get("https://api.duckduckgo.com/?q=${enc(q)}&format=json&no_html=1&skip_disambig=1&t=ysella") ?: return null
         val o = JSONObject(raw)
@@ -146,7 +197,8 @@ object Web {
         pool.execute {
             val jobs = ArrayList<Pair<String, java.util.concurrent.Future<Any?>>>()
             if ("facts" in want) {
-                jobs.add("wiki" to pool.submit(Callable<Any?> { wiki(query, lang) }))
+                jobs.add("stat" to pool.submit(Callable<Any?> { stat(query) }))
+                jobs.add("wiki" to pool.submit(Callable<Any?> { wiki(statRe.find(query.trim())?.groupValues?.get(2) ?: query, lang) }))
                 jobs.add("ddg" to pool.submit(Callable<Any?> { ddg(query) }))
             }
             if ("news" in want) jobs.add("news" to pool.submit(Callable<Any?> { news(query, lang, region) }))

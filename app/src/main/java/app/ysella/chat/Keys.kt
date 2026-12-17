@@ -34,4 +34,17 @@ object Keys {
 
     /** Natural voice uses its own Gemini key when one is saved, otherwise the Gemini chat key. */
     fun voiceMain(c: Context): String = get(c, "vkey").ifBlank { get(c, "gkey") }
+
+    /** Plain-text copy of every saved key, for the backup file only. Empty slots are left out. */
+    fun exportAll(c: Context): org.json.JSONObject {
+        val o = org.json.JSONObject()
+        for (slot in SLOTS) { val k = get(c, slot); if (k.isNotEmpty()) o.put(slot, k) }
+        return o
+    }
+
+    /** Puts keys from a backup file back into protected storage. */
+    fun importAll(c: Context, o: org.json.JSONObject?) {
+        if (o == null) return
+        for (slot in SLOTS) { val k = o.optString(slot, ""); if (k.isNotBlank()) set(c, slot, k) }
+    }
 }

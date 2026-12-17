@@ -22,6 +22,7 @@ class AssistActivity : MainActivity() {
     }
 
     override fun onDestroy() {
+        AudioOut.reset(this)
         WakeService.release()
         super.onDestroy()
     }

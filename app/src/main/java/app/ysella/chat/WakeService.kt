@@ -57,18 +57,31 @@ class WakeService : Service() {
         fun hold(on: Boolean) { held = on; instance?.poke() }
         fun release() { triggered = false; held = false; instance?.poke() }
 
-        /** Does this heard text contain the wake word? Compared by sound, so "Isela" or "is Ella" still count. */
-        fun heard(text: String, word: String): Boolean {
-            val key = Contacts.sound(word).first
-            if (key.length < 3) return false
+        /** Letters only, lower case, no spaces. */
+        fun norm(s: String): String = s.lowercase(Locale.ROOT).filter { it in 'a'..'z' }
+
+        /**
+         * Does this heard text contain the wake word? Compared by sound, so "Isela" or "is Ella" still count.
+         * Spellings the speech engine produced while you trained the word (variants) count as exact matches.
+         */
+        fun heard(text: String, word: String, variants: Set<String> = emptySet()): Boolean {
             val words = text.lowercase(Locale.ROOT).split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
             val cands = ArrayList<String>()
             for (i in words.indices) {
                 cands.add(words[i])
                 if (i + 1 < words.size) cands.add(words[i] + words[i + 1])
+                if (i + 2 < words.size) cands.add(words[i] + words[i + 1] + words[i + 2])
             }
+            if (variants.isNotEmpty() && cands.any { it in variants }) return true
+            val key = Contacts.sound(word).first
+            if (key.length < 3) return false
             return cands.any { it.length >= 4 && Contacts.sim(Contacts.sound(it).first, key) >= 0.85 }
         }
+
+        fun variants(c: Context): Set<String> = try {
+            val arr = org.json.JSONArray(c.getSharedPreferences("ysella", 0).getString("wake_variants", "[]") ?: "[]")
+            (0 until arr.length()).map { norm(arr.optString(it)) }.filter { it.length >= 4 }.toSet()
+        } catch (_: Throwable) { emptySet() }
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -159,9 +172,10 @@ class WakeService : Service() {
                 override fun onError(e: Int) {
                     // 6 and 7 only mean nobody spoke, which is normal. Anything else backs off so the battery is not wasted.
                     if (e == 6 || e == 7) { again(300); return }
+                    if (e == 8) { again(700); return }   // engine busy for a moment
                     failures++
-                    if (failures > 8) { getSharedPreferences("ysella", 0).edit().putBoolean("wake", false).apply(); stopSelf(); return }
-                    again(minOf(10_000L, 800L * failures))
+                    // never switch the wake word off on its own: slow down and keep trying
+                    again(if (failures > 8) 30_000L else minOf(10_000L, 800L * failures))
                 }
                 override fun onResults(b: Bundle?) { if (!matchWake(b)) again(250) }
                 override fun onPartialResults(b: Bundle?) { matchWake(b) }
@@ -177,14 +191,14 @@ class WakeService : Service() {
             r.startListening(i)
         } catch (_: Throwable) {
             failures++
-            if (failures > 8) { stopSelf(); return }
-            again(minOf(10_000L, 800L * failures))
+            again(if (failures > 8) 30_000L else minOf(10_000L, 800L * failures))
         }
     }
 
     private fun matchWake(b: Bundle?): Boolean {
         val all = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return false
-        if (all.none { heard(it, word) }) return false
+        val v = variants(this)
+        if (all.none { heard(it, word, v) }) return false
         trigger()
         return true
     }

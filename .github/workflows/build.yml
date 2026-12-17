@@ -71,9 +71,12 @@ jobs:
           name: Ysella-apk
           path: app/build/outputs/apk/release/app-release.apk
 
+      - name: Read app version
+        run: echo "VN=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_ENV"
+
       - name: Publish APK to Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Ysella 1.0 (build ${{ github.run_number }})
+          name: Ysella ${{ env.VN }} (build ${{ github.run_number }})
           files: app/build/outputs/apk/release/app-release.apk

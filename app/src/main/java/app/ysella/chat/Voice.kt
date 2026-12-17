@@ -3,6 +3,7 @@ package app.ysella.chat
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -42,9 +43,14 @@ class Voice(private val a: MainActivity, private val web: WebView) {
         }
     }
 
+    private fun attrs() {
+        try { tts?.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioOut.usage()).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()) } catch (_: Throwable) {}
+    }
+
     fun speak(text: String) {
         val t = tts
         if (!ttsReady || t == null) { done(); return }
+        attrs()
         t.setSpeechRate(rate)
         if (t.speak(text.take(1500), TextToSpeech.QUEUE_FLUSH, null, "ysella") != TextToSpeech.SUCCESS) done()
     }
@@ -85,6 +91,7 @@ class Voice(private val a: MainActivity, private val web: WebView) {
             val arr = org.json.JSONArray(json)
             if (arr.length() == 0) { done(); return }
             t.stop()
+            attrs()
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 t.setSpeechRate((o.optDouble("r", 1.0).toFloat() * rate).coerceIn(0.5f, 2f))
@@ -158,6 +165,7 @@ class Voice(private val a: MainActivity, private val web: WebView) {
             })
             val tag = (a.prefs.getString("speech_lang", "") ?: "").ifEmpty { Locale.getDefault().toLanguageTag() }
             val online = a.prefs.getBoolean("speech_online", true)
+            val ptt = a.isAssist() && a.prefs.getBoolean("ptt", false)   // push to talk: the finger decides when you are done, not a pause
             val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
@@ -165,11 +173,53 @@ class Voice(private val a: MainActivity, private val web: WebView) {
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, !online)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
                 .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, a.packageName)
-                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
-                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, if (ptt) 15000L else 1500L)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, if (ptt) 12000L else 1200L)
             if (Build.VERSION.SDK_INT >= 33 && bias.isNotEmpty())
                 i.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(bias))
             r.startListening(i)
+        }
+    }
+
+    /** Push to talk released: ask the recogniser to finish and hand back what it heard. */
+    fun finishListen() { a.runOnUiThread { try { rec?.stopListening() } catch (_: Throwable) {} } }
+
+    private var trainRec: SpeechRecognizer? = null
+
+    /** Wake word training: listens once and sends every way the engine heard the word back to the page. */
+    fun trainWake() {
+        a.runOnUiThread {
+            if (a.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                js("window.onWakeTrain&&onWakeTrain(null,'permission')"); return@runOnUiThread
+            }
+            try { trainRec?.destroy() } catch (_: Throwable) {}
+            val r = try {
+                // the same engine the wake word uses, so the training matches what it will really hear
+                if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(a)) SpeechRecognizer.createOnDeviceSpeechRecognizer(a)
+                else SpeechRecognizer.createSpeechRecognizer(a)
+            } catch (_: Throwable) { js("window.onWakeTrain&&onWakeTrain(null,'unavailable')"); return@runOnUiThread }
+            trainRec = r
+            r.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(p: Bundle?) { js("window.onWakeTrain&&onWakeTrain(null,'ready')") }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(v: Float) {}
+                override fun onBufferReceived(b: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onError(e: Int) { js("window.onWakeTrain&&onWakeTrain(null,'err$e')") }
+                override fun onResults(b: Bundle?) {
+                    val all = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()
+                    js("window.onWakeTrain&&onWakeTrain(${JSONArray(all)},'done')")
+                }
+                override fun onPartialResults(b: Bundle?) {}
+                override fun onEvent(t: Int, p: Bundle?) {}
+            })
+            val tag = (a.prefs.getString("speech_lang", "") ?: "").ifEmpty { Locale.getDefault().toLanguageTag() }
+            r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 8)
+                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
+                .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, a.packageName))
         }
     }
 
@@ -178,6 +228,6 @@ class Voice(private val a: MainActivity, private val web: WebView) {
 
     fun release() {
         try { tts?.stop(); tts?.shutdown() } catch (_: Throwable) {}
-        a.runOnUiThread { try { rec?.destroy() } catch (_: Throwable) {} }
+        a.runOnUiThread { try { rec?.destroy() } catch (_: Throwable) {}; try { trainRec?.destroy() } catch (_: Throwable) {} }
     }
 }

@@ -6,7 +6,9 @@ android {
         applicationId = "app.ysella.chat"; minSdk = 24; targetSdk = 34
         // Always increases on every GitHub build, so each new APK installs as an update.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "1.0"
+        // Bump by hand: minor (1.1, 1.2) for a batch of small updates, major (2.0) for big ones.
+        // versionCode (above) is what Android compares for updates, and it only ever goes up.
+        versionName = "1.1"
         ndk { abiFilters += listOf("arm64-v8a") }
         resourceConfigurations += listOf("en")   // drops translations that libraries bring along
     }

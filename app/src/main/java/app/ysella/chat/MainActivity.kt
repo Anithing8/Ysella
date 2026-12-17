@@ -128,6 +128,7 @@ open class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(rc: Int, p: Array<out String>, r: IntArray) {
         super.onRequestPermissionsResult(rc, p, r)
+        if (rc == 5) { js("window.onBtPerm&&onBtPerm()"); return }
         if (rc == 4) {
             if (r.isNotEmpty() && r[0] == PackageManager.PERMISSION_GRANTED) js("window.onWakeMic&&onWakeMic()")
             return
@@ -139,7 +140,13 @@ open class MainActivity : Activity() {
     }
 
     fun exportBackup(json: String) {
-        pendingBackup = json
+        // The backup also carries the API keys and brain choice, so a restore on a new phone works straight away.
+        pendingBackup = try {
+            val o = JSONObject(json)
+            o.put("keys", Keys.exportAll(this))
+            o.put("cfg", JSONObject().put("engine", engine()).put("gmodel", gem.model).put("qmodel", groq.model).put("failover", Keys.failover(this)))
+            o.toString()
+        } catch (_: Throwable) { json }
         startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
             .setType("application/json").putExtra(Intent.EXTRA_TITLE, "ysella-backup.json"), 8)
     }
@@ -222,7 +229,24 @@ open class MainActivity : Activity() {
                 try {
                     val txt = contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
                     if (txt.length > 5_000_000) throw IllegalStateException("too big")
-                    js("window.onImport&&onImport(${JSONObject.quote(txt)})")
+                    var page = txt
+                    try {
+                        val o = JSONObject(txt)
+                        if (o.has("keys")) {
+                            Keys.importAll(this, o.optJSONObject("keys"))
+                            o.optJSONObject("cfg")?.let { c ->
+                                if (c.optString("gmodel").isNotBlank()) gem.model = c.optString("gmodel")
+                                if (c.optString("qmodel").isNotBlank()) groq.model = c.optString("qmodel")
+                                if (c.has("failover")) Keys.setFailover(this, c.optBoolean("failover", true))
+                                val e = c.optString("engine")
+                                if (e == "gemini" && gem.key.isNotBlank() || e == "groq" && groq.key.isNotBlank())
+                                    prefs.edit().putString("engine", e).apply()
+                            }
+                            o.remove("keys"); o.remove("cfg")   // secrets never travel into the page
+                            page = o.toString()
+                        }
+                    } catch (_: Throwable) {}
+                    js("window.onImport&&onImport(${JSONObject.quote(page)})")
                 } catch (t: Throwable) { js("window.onImport&&onImport('')") }
             }
         }
@@ -340,6 +364,27 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun openAbilities(dark: Boolean) {
         a.runOnUiThread { a.startActivity(Intent(a, AbilitiesActivity::class.java).putExtra("dark", dark)) }
     }
+    @JavascriptInterface fun appVersion(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "" } catch (_: Throwable) { "" }
+    // --- voice sheet: audio output, push to talk, wake word training ---
+    @JavascriptInterface fun audioOutputs(): String = try { AudioOut.list(a) } catch (_: Throwable) { "{\"items\":[{\"id\":-1,\"name\":\"Speaker\",\"bt\":false}],\"cur\":-1}" }
+    @JavascriptInterface fun setAudioOutput(id: Int): Boolean = AudioOut.set(a, id)
+    @JavascriptInterface fun askBluetooth() {
+        if (Build.VERSION.SDK_INT >= 31 && a.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)
+            a.runOnUiThread { a.requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 5) }
+    }
+    @JavascriptInterface fun hasBluetoothPerm(): Boolean = Build.VERSION.SDK_INT < 31 || a.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+    @JavascriptInterface fun setPtt(on: Boolean) { a.prefs.edit().putBoolean("ptt", on).apply() }
+    @JavascriptInterface fun pttOn(): Boolean = a.prefs.getBoolean("ptt", false)
+    @JavascriptInterface fun finishListen() = a.voice.finishListen()
+    @JavascriptInterface fun trainWake() = a.voice.trainWake()
+    @JavascriptInterface fun setWakeVariants(json: String) {
+        try {
+            val arr = org.json.JSONArray(json); val out = org.json.JSONArray()
+            for (i in 0 until minOf(arr.length(), 16)) { val v = WakeService.norm(arr.optString(i)); if (v.length in 4..20) out.put(v) }
+            a.prefs.edit().putString("wake_variants", out.toString()).apply()
+        } catch (_: Throwable) {}
+    }
+    @JavascriptInterface fun wakeVariants(): String = a.prefs.getString("wake_variants", "[]") ?: "[]"
     @JavascriptInterface fun closeAssist() { a.runOnUiThread { a.finish() } }
     @JavascriptInterface fun openApp() {
         a.runOnUiThread {
