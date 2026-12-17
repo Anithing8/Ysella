@@ -3,8 +3,8 @@
     <!-- Light parent keeps WebView and system dialogs behaving exactly as before; only the launch surfaces turn dark. -->
     <style name="Theme.App" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/splash_window</item>
-        <item name="android:statusBarColor">@color/mira_splash</item>
-        <item name="android:navigationBarColor">@color/mira_splash</item>
+        <item name="android:statusBarColor">@color/splash_bg</item>
+        <item name="android:navigationBarColor">@color/splash_bg</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
     <!-- The assistant sheet: transparent window with a dimmed backdrop, so the app underneath stays visible. -->

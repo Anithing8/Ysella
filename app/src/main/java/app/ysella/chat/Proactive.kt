@@ -13,7 +13,7 @@ import kotlin.random.Random
  * freq: 0 off, 1 about daily, 2 a few a day, 3 often.
  */
 object Proactive {
-    private fun sp(c: Context) = c.getSharedPreferences("mira_pro", 0)
+    private fun sp(c: Context) = c.getSharedPreferences("ysella_pro", 0)
 
     fun freq(c: Context) = sp(c).getInt("freq", 0)
     fun startHour(c: Context) = sp(c).getInt("sh", 10)
@@ -33,7 +33,7 @@ object Proactive {
     /** At app start: keep the alarm registered (updates and reboots can drop it) without moving a time that is still ahead. */
     fun ensure(c: Context) {
         if (freq(c) == 0) { Alarms.cancel(c, "proactive"); return }
-        val stored = c.getSharedPreferences("mira_alarms", 0).getString("proactive", null)?.let { Alarms.parse(it) }
+        val stored = c.getSharedPreferences("ysella_alarms", 0).getString("proactive", null)?.let { Alarms.parse(it) }
         if (stored != null && stored.first > System.currentTimeMillis()) Alarms.set(c, "proactive", stored.first, "p", true, 0)
         else schedule(c)
     }

@@ -5,7 +5,7 @@ import android.content.Context
 /** API key slots. The page only ever sees a masked hint, never the key itself. */
 object Keys {
     val SLOTS = setOf("gkey", "gkey2", "vkey", "vkey2", "qkey", "qkey2")
-    private fun sp(c: Context) = c.getSharedPreferences("mira", 0)
+    private fun sp(c: Context) = c.getSharedPreferences("ysella", 0)
 
     fun get(c: Context, slot: String): String {
         val raw = sp(c).getString(slot, "")?.trim() ?: ""

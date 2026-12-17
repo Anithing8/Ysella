@@ -18,7 +18,7 @@ class Llm(private val c: Context, private val web: WebView) {
     private var engine: LlmInference? = null
     private val ex = Executors.newSingleThreadExecutor()
     val file: File get() = File(c.filesDir, "model.task")
-    private val prefs = c.getSharedPreferences("mira", 0)
+    private val prefs = c.getSharedPreferences("ysella", 0)
 
     private fun js(code: String) { web.post { web.evaluateJavascript(code, null) } }
     fun report(s: String) { status = s; js("window.onLlmStatus&&onLlmStatus(${JSONObject.quote(s)})") }

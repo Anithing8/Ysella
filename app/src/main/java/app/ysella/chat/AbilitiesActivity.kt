@@ -110,7 +110,7 @@ class AbilitiesActivity : Activity() {
     }
 
     private fun switchFor(key: String) = Switch(this).apply {
-        val prefs = getSharedPreferences("mira", 0)
+        val prefs = getSharedPreferences("ysella", 0)
         isChecked = prefs.getBoolean("ab_$key", true)
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
         trackTintList = ColorStateList(states, intArrayOf(ink, offTrack))

@@ -81,8 +81,7 @@ background:var(--sf);border:1px solid var(--ln);border-radius:20px 20px 20px 6px
 .box .acts{display:flex;gap:8px;margin-top:14px}
 .box.err{border-color:var(--bad)}
 #empty{margin:auto 0;padding:0 0 6vh;animation:rise .3s ease-out}
-#empty::before{content:"Y";display:grid;place-items:center;width:60px;height:60px;border-radius:50%;margin-bottom:22px;font:600 1.75rem/1 var(--serif);color:var(--acink);
-background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.5),rgba(255,255,255,0) 58%),var(--ac);box-shadow:inset 0 -9px 14px rgba(0,0,0,.2),0 6px 18px rgba(0,0,0,.16)}
+#empty::before{content:"";background:url(logo.png) center/cover;width:60px;height:60px;border-radius:50%;margin-bottom:22px;display:block}
 #empty h2{font:600 2rem/1.15 var(--serif);letter-spacing:-.02em;margin:0 0 8px}
 #empty p{color:var(--mut);margin:0 0 22px}
 #empty button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 16px;margin-top:10px;border:1px solid var(--ln);border-radius:16px;background:var(--sf);box-shadow:var(--sh);font-size:.9375rem;transition:transform .1s}
@@ -219,6 +218,9 @@ html.assist #assist:not([hidden]){display:flex}
 .as-x{background:var(--ink);color:var(--bg)}
 .as-rb svg,.as-mic svg,#as-exp svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #as-spk .sl{display:none}#as-spk.off .sl{display:inline}
+.src{font-size:.6875rem;color:var(--mut);margin:4px 2px 0;letter-spacing:.02em}
+.vh{padding:10px 2px;border-bottom:1px solid var(--ln)}.vh small{display:block;font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}.vh p{margin:0;white-space:pre-wrap}
+.av{overflow:hidden;padding:0}.av img{width:100%;height:100%;display:block;border-radius:50%}
 /* layout fixes: equal segments, even buttons, long text never runs under a button */
 .seg{grid-auto-columns:minmax(0,1fr)}
 .seg button{min-width:0;min-height:44px;padding:6px 4px;line-height:1.15;overflow-wrap:anywhere}
@@ -254,7 +256,7 @@ setTimeout(done,4500)})();
 </div></div>
 <div id="app">
 <header class="top">
-<div class="av" aria-hidden="true">Y</div>
+<div class="av" aria-hidden="true"><img src="logo.png" alt=""></div>
 <div class="who"><b>Ysella</b><span id="st"></span></div>
 <button class="tb" id="vc" type="button" aria-label="Voice chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
 <button class="tb" id="tk" type="button" aria-label="Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span id="tkb"></span></button>
@@ -279,16 +281,18 @@ let S={name:'',facts:[],tasks:[],chat:[],last:0,theme:'',summary:'',raw:[],style
 const VER='1.0';
 const ASSIST=/[?&]assist=1/.test(location.search);
 let wiped=false,_nt=0;
-try{let r=localStorage.getItem('mira.v1');if(!r&&window.Android&&Android.loadState)r=Android.loadState()||null;if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+try{let r=localStorage.getItem('ysella.v1');if(!r&&window.Android&&Android.loadState)r=Android.loadState()||null;if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+/* chats saved by earlier builds used another tag for the assistant's side */
+if(Array.isArray(S.chat))S.chat.forEach(c=>{if(c.who!=='me')c.who='ai'});
 if(!Array.isArray(S.styles)||!S.styles.length)S.styles=[S.style||'warm'];
 if(!Array.isArray(S.custom))S.custom=[];
 S.accent=({violet:'',indigo:'',plum:'',blue:'',teal:'forest',amber:'ochre',rose:'clay'})[S.accent]??S.accent;
 S.notes=(Array.isArray(S.notes)?S.notes:[]).filter(n=>n&&Date.now()-n.ts<48*36e5).slice(-8);
 S.facts=[...new Set((S.facts||[]).map(f=>/^(likes|dislikes) /.test(f)?f.split(/[.!?;,]|\s+(?:what|how|do you|and you|and what|why|but|because|also)\b/i)[0].trim():f).filter(f=>f&&f.length>6))];
 /* The assistant sheet only writes back what a voice command can change, so the open chat is never overwritten. */
-function assistSave(){try{const cur=JSON.parse(localStorage.getItem('mira.v1')||'{}');['tasks','facts','notes'].forEach(k=>{cur[k]=S[k]});const j=JSON.stringify(cur);localStorage.setItem('mira.v1',j);if(window.Android&&Android.saveState)Android.saveState(j)}catch(e){}}
-window.onShown=()=>{if(ASSIST)return;try{const n=JSON.parse(localStorage.getItem('mira.v1')||'{}');['tasks','facts','notes'].forEach(k=>{if(Array.isArray(n[k]))S[k]=n[k]});tkBadge()}catch(e){}};
-const save=()=>{if(wiped)return;if(ASSIST){assistSave();return}try{tkBadge()}catch(e){}try{localStorage.setItem('mira.v1',JSON.stringify(S))}catch(e){}
+function assistSave(){try{const cur=JSON.parse(localStorage.getItem('ysella.v1')||'{}');['tasks','facts','notes','pad','vhist'].forEach(k=>{cur[k]=S[k]});const j=JSON.stringify(cur);localStorage.setItem('ysella.v1',j);if(window.Android&&Android.saveState)Android.saveState(j)}catch(e){}}
+window.onShown=()=>{if(ASSIST)return;try{const n=JSON.parse(localStorage.getItem('ysella.v1')||'{}');['tasks','facts','notes','pad','vhist'].forEach(k=>{if(Array.isArray(n[k]))S[k]=n[k]});tkBadge()}catch(e){}};
+const save=()=>{if(wiped)return;if(ASSIST){assistSave();return}try{tkBadge()}catch(e){}try{localStorage.setItem('ysella.v1',JSON.stringify(S))}catch(e){}
   if(window.Android&&Android.saveState){clearTimeout(_nt);_nt=setTimeout(()=>{try{Android.saveState(JSON.stringify(S))}catch(e){}},500)}};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
@@ -333,7 +337,7 @@ function tidy(t,max){
 /* Clean any runaway replies saved by older versions so they stop poisoning new prompts. */
 try{
   S.raw=(S.raw||[]).map(x=>({u:x.u,a:tidy(x.a,1).slice(0,500)}));
-  (S.chat||[]).forEach(c=>{if(c.who==='mira')c.text=tidy(c.text,2).slice(0,800)});
+  (S.chat||[]).forEach(c=>{if(c.who==='ai')c.text=tidy(c.text,2).slice(0,800)});
   S.summary=tidy(S.summary,0).slice(0,700);
 }catch(e){}
 const log=$('#log');
@@ -353,7 +357,19 @@ function dayLabel(ts){
   return df===0?'Today':df===1?'Yesterday':d.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});
 }
 function sepFor(ts){const l=dayLabel(ts);if(l!==lastDay){lastDay=l;log.append(mk('div','ts',l));lastRow=null}}
+let _hs=null;
+function histPush(who,text){
+  if(!ASSIST||S.vhistOn===false||!text)return;
+  const now=Date.now();
+  if(!Array.isArray(S.vhist))S.vhist=[];
+  if(!_hs){_hs={ts:now,turns:[]};S.vhist.push(_hs)}
+  _hs.turns.push({who:who==='me'?'me':'ai',text:String(text).slice(0,1200),ts:now});
+  _hs.turns=_hs.turns.slice(-60);
+  S.vhist=S.vhist.slice(-40);
+  save();
+}
 function add(who,text,ts,store=true){
+  if(ASSIST&&store)histPush(who,text);
   ts=ts||Date.now();
   const em0=$('#empty');if(em0)em0.remove();
   if(store){S.chat.push({who,text,ts});S.chat=S.chat.slice(-80);save()}
@@ -368,7 +384,7 @@ function say(text,wait){
     $('#st').textContent='typing…';
     const r=mk('div','row');
     const b=mk('div','b');b.innerHTML='<span class="dots"><i></i><i></i><i></i></span>';r.append(b);log.append(r);scrollEnd();
-    setTimeout(()=>{r.remove();add('mira',text);speakReply(text);stText();res()},wait??Math.min(500+text.length*22,2200));
+    setTimeout(()=>{r.remove();add('ai',text);speakReply(text);stText();res()},wait??Math.min(500+text.length*22,2200));
   });
 }
 function note(t){sepFor(Date.now());log.append(mk('div','ts',t));lastRow=null;scrollEnd()}
@@ -484,19 +500,81 @@ function checkDue(){
   S.tasks.filter(t=>!t.done&&!t.fired&&t.due&&t.due<=now).forEach(t=>{
     const n=S.name?S.name+', ':'';
     const msg=remMsg(t);
-    add('mira',msg);notify(msg);
+    add('ai',msg);notify(msg);
     if(t.rep>0){advance(t);try{Android.scheduleRep(String(t.id),t.due,t.text,t.rep)}catch(e){}}else t.fired=true;
     save();
   });
 }
 
 /* ---------- personality ---------- */
-function brain(t){
+function parseMath(src){
+  const s=src.replace(/,/g,'').replace(/\s+/g,'');let i=0;
+  function num(){
+    if(s.startsWith('sqrt(',i)){i+=5;const v=add();if(s[i]!==')')throw 0;i++;return Math.sqrt(v)}
+    if(s[i]==='('){i++;const v=add();if(s[i]!==')')throw 0;i++;return v}
+    if(s[i]==='-'){i++;return -pow()}
+    const m=s.slice(i).match(/^\d+(?:\.\d+)?/);if(!m)throw 0;i+=m[0].length;let v=parseFloat(m[0]);
+    if(s[i]==='%'){i++;v/=100}
+    return v;
+  }
+  function pow(){let v=num();if(s[i]==='^'){i++;v=Math.pow(v,pow())}return v}
+  function mul(){let v=pow();while(s[i]==='*'||s[i]==='/'){const o=s[i++],r=pow();v=o==='*'?v*r:v/r}return v}
+  function add(){let v=mul();while(s[i]==='+'||s[i]==='-'){const o=s[i++],r=mul();v=o==='+'?v+r:v-r}return v}
+  const v=add();if(i!==s.length)throw 0;return v;
+}
+const fmtNum=(v,d=6)=>{const k=Math.pow(10,d),r=Math.round(v*k)/k;return Number.isFinite(r)?r.toLocaleString('en-US',{maximumFractionDigits:d}):null};
+function calc(L){
+  const m0=L.match(/^(?:what(?:'s| is)|calculate|compute|how much is|work out)\s+(.+)$/);if(!m0)return null;
+  let s=m0[1].replace(/[?!.]+$/,'').replace(/^the\s+/,'').trim();
+  if(!/\d/.test(s))return null;
+  const pc=s.match(/^(\d+(?:\.\d+)?)\s*(?:%|percent)\s*of\s*(\d+(?:\.\d+)?)$/);
+  if(pc){const r=fmtNum(pc[1]*pc[2]/100);return r&&'It’s '+r+'.'}
+  s=s.replace(/(\d)\s*[x×]\s*(?=[\d(])/g,'$1*').replace(/÷/g,'/').replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-')
+    .replace(/\b(?:multiplied by|times)\b/g,'*').replace(/\b(?:divided by|over)\b/g,'/').replace(/\bto the power of\b/g,'^')
+    .replace(/\bsquared\b/g,'^2').replace(/\bcubed\b/g,'^3').replace(/\bsquare root of\s*(\d+(?:\.\d+)?)/g,'sqrt($1)');
+  if(!/^[\d\s+\-*/^().,%]*(?:sqrt\([\d\s+\-*/^().,%]*\))?[\d\s+\-*/^().,%]*$/.test(s)||!/[+\-*/^%]|sqrt/.test(s))return null;
+  try{const r=fmtNum(parseMath(s));return r&&'It’s '+r+'.'}catch(e){return null}
+}
+const UNIT={m:['l',1],meter:['l',1],metre:['l',1],km:['l',1000],kilometer:['l',1000],kilometre:['l',1000],cm:['l',.01],centimeter:['l',.01],centimetre:['l',.01],mm:['l',.001],millimeter:['l',.001],
+  mile:['l',1609.344],mi:['l',1609.344],yard:['l',.9144],yd:['l',.9144],foot:['l',.3048],feet:['l',.3048],ft:['l',.3048],inch:['l',.0254],inche:['l',.0254],in:['l',.0254],
+  g:['m',1],gram:['m',1],kg:['m',1000],kilogram:['m',1000],kilo:['m',1000],lb:['m',453.59237],pound:['m',453.59237],oz:['m',28.349523],ounce:['m',28.349523],
+  l:['v',1],liter:['v',1],litre:['v',1],ml:['v',.001],milliliter:['v',.001],gallon:['v',3.785411784],gal:['v',3.785411784],cup:['v',.2365882365]};
+const TEMP={c:'c',celsiu:'c',centigrade:'c',f:'f',fahrenheit:'f',k:'k',kelvin:'k'};
+const unitKey=w=>w.toLowerCase().replace(/[°.\s]/g,'').replace(/^degrees?/,'').replace(/s$/,'');
+function convertUnits(L){
+  let m=L.match(/^(?:convert\s+)?(-?\d+(?:\.\d+)?)\s*([a-z°.]+(?:\s+(?:degrees?\s+)?[a-z]+)?)\s+(?:to|in|into)\s+([a-z°.]+(?:\s+[a-z]+)?)[?!.]*$/);
+  let v,fromRaw,toRaw;
+  if(m){v=parseFloat(m[1]);fromRaw=m[2];toRaw=m[3]}
+  else if(m=L.match(/^how many\s+([a-z]+)\s+(?:are |is )?in\s+(?:an? |one )?(-?\d+(?:\.\d+)?)?\s*([a-z]+)[?!.]*$/)){toRaw=m[1];v=m[2]?parseFloat(m[2]):1;fromRaw=m[3]}
+  else return null;
+  const from=unitKey(fromRaw),to=unitKey(toRaw),T={c:'Celsius',f:'Fahrenheit',k:'kelvin'};
+  if(TEMP[from]&&TEMP[to]){
+    const c=TEMP[from]==='c'?v:TEMP[from]==='f'?(v-32)*5/9:v-273.15;
+    const r=TEMP[to]==='c'?c:TEMP[to]==='f'?c*9/5+32:c+273.15;
+    const out=fmtNum(r,2);return out&&fmtNum(v,2)+' degrees '+T[TEMP[from]]+' is about '+out+' degrees '+T[TEMP[to]]+'.';
+  }
+  const a=UNIT[from],b=UNIT[to];if(!a||!b||a[0]!==b[0])return null;
+  const out=fmtNum(v*a[1]/b[1],3);return out&&fmtNum(v,3)+' '+fromRaw.trim()+' is about '+out+' '+toRaw.trim()+'.';
+}
+function voiceExtras(t,L){
+  let m;
+  if((m=t.match(/^(?:please )?(?:take|make|add|save|write)(?: a)? note(?: that| to self)?[:,]?\s+(.+)$/i))||(m=t.match(/^note(?: that| down)?[:,]?\s+(.+)$/i))||(m=t.match(/^(?:write|jot) (?:this |that )?down[:,]?\s+(.+)$/i))){
+    S.pad=Array.isArray(S.pad)?S.pad:[];S.pad.push({t:m[1].trim().slice(0,500),ts:Date.now()});S.pad=S.pad.slice(-100);save();
+    return 'Saved to your notes.';
+  }
+  if(/^(?:read|show|what(?:'s| is| are)) (?:me )?(?:my )?(?:latest )?notes?(?: back)?$/.test(L)||/^what did i (?:note|write) down$/.test(L)){
+    const l=(S.pad||[]).slice(-3).reverse();
+    return l.length?'Your latest notes: '+l.map((x,i)=>(i+1)+'. '+x.t).join(' '):'You have no notes yet.';
+  }
+  return calc(L)||convertUnits(L)||null;
+}
+function brain(t,alts){
   const L=t.toLowerCase().trim(),n=S.name?S.name:'you';
   if(/\b(kill myself|suicid\w*|want to die|end my life|end it all|hurt myself|self[- ]?harm|don(?:'|’)t want to (?:live|be here))\b/i.test(L))return 'I’m really glad you told me, and I’m not going to skip past it. Please reach out now to someone near you, a friend or family member, or your local emergency number or a crisis line. If you might act on it, call emergency services right away. I’m here too. What’s going on?';
   if(/\b(sex|sexy|nude|nudes|naked|horny|fuck\w*|dick|pussy|boobs?|blowjob|erotic|orgasm)\b/i.test(L))return pick(['Okay, slow down there. I’m all about sweet, not that. Tell me something that made you smile today instead.','Nope, keeping it classy. But I’ll happily flirt with your taste in music. What are you listening to lately?']);
   if(/remind me|set (a )?reminder|add (a )?task|add to (my )?(list|tasks)/i.test(t))return addTask(t);
-  try{if(window.Android&&Android.runAction){const act=Android.runAction(t);if(act)return act}}catch(e){}
+  try{if(window.Android&&Android.runAction){const act=(alts&&alts.length&&Android.runActionAlts)?Android.runActionAlts(t,JSON.stringify(alts)):Android.runAction(t);if(act)return act}}catch(e){}
+  {const ex=voiceExtras(t,L);if(ex)return ex}
   _lk='';const l=learn(t);
   if(l&&!(AI_ON()&&_lk==='pref'))return l;
   if(/\b(my tasks|task list|what('| i)?s (on )?my list|to-?do)/i.test(L))return listTasks();
@@ -591,26 +669,85 @@ ${st.adult?'Romance is welcome: sweet and flirty, but tasteful. ':''}Never write
 You cannot open links, browse or see files; say so briefly if asked.
 Now: ${now}. About them: ${S.facts.slice(-8).join('; ')||'nothing yet'}.${S.about?` They say: ${S.about.slice(0,300)}.`:''}${rc?` Recently they said: ${rc}.`:''}${sent?` You recently texted them first: ${sent}. If they reply to it, follow on naturally.`:''} Notes: ${(S.summary||'none').replace(/\.+$/,'')}. Tasks: ${open||'none'}.`;
 }
+const _webWait={};
+window.onWeb=(id,j)=>{const f=_webWait[id];if(f){delete _webWait[id];let o={};try{o=JSON.parse(j)}catch(e){}f(o)}};
+function webLookup(q,kinds){
+  return new Promise(res=>{
+    if(!(window.Android&&Android.webLookup)){res({});return}
+    const id='w'+Date.now()+Math.random().toString(36).slice(2,6);
+    _webWait[id]=res;
+    setTimeout(()=>{if(_webWait[id]){delete _webWait[id];res({})}},9000);
+    try{Android.webLookup(id,q,kinds)}catch(e){delete _webWait[id];res({})}
+  });
+}
+const FACT_RE=/^(?:tell me (?:about|more about)|explain|(?:what|who)(?:'s| is| are| was| were)|when (?:is|was|did|does|will)|where (?:is|was|are)|how (?:many|much|old|tall|far|long|big|fast|deep|high)|why (?:is|are|does|do|did)|define|meaning of|history of|capital of|population of|search(?: for)?|look up|google|find out(?: about)?)\b\s*(.*)$/i;
+const NEWS_RE=/\b(news|headlines|latest (?:on|about)|what(?:'s| is) happening|what happened|updates? (?:on|about))\b/i;
+const WX_RE=/\b(weather|forecast|temperature|raining|umbrella|snowing|how (?:hot|cold|warm))\b/i;
+const ME_RE=/\b(i|i'm|im|my|me|mine|you|your|yours|yourself|we|our|us)\b/i;
+/* Decides whether a question should be checked online. Anything personal stays on the phone. */
+function webPlan(t){
+  if(S.web===false||!(window.Android&&Android.webLookup))return null;
+  const s=t.trim().replace(/[?!.]+$/,'');
+  if(s.length<4||s.length>140)return null;
+  let m;
+  if(WX_RE.test(s)){
+    m=s.match(/\b(?:in|at|for|of)\s+([A-Za-z][A-Za-z .'\-]{1,40}?)(?:\s+(?:today|tomorrow|tonight|now|right now|this (?:week|weekend)|next week))?$/i);
+    const place=m?m[1].trim():(S.city||'');
+    if(!place||ME_RE.test(place))return null;
+    S.city=place;return {q:place,kinds:'weather'};
+  }
+  if(NEWS_RE.test(s)){
+    let q=s.replace(/\b(?:what(?:'s| is)|what|tell me|give me|any|the|latest|top|today'?s?|news|headlines|about|on|updates?|happening|happened|in|of)\b/ig,' ').replace(/\s+/g,' ').trim();
+    if(ME_RE.test(q))q='';
+    return {q,kinds:'news'};
+  }
+  m=s.match(FACT_RE);
+  if(!m)return null;
+  let q=m[1].replace(/^(?:the|a|an)\s+/i,'').replace(/\s+(?:right now|now|today|currently)$/i,'').trim();
+  if(q.length<3||ME_RE.test(q)||/^(?:up|that|this|it|there|new|going on|happening|good|wrong)$/i.test(q))return null;
+  if(/^how\b/i.test(s))q=s;
+  const live=/\b(latest|current|currently|today|now|recent|score|won|winner|price|results?)\b/i.test(s);
+  return {q,kinds:live?'facts,news':'facts'};
+}
+function webNotes(r){
+  const L=[],src=[];
+  if(r.weather){L.push('Weather: '+r.weather);src.push('Open-Meteo')}
+  if(r.wiki){L.push('Wikipedia ('+r.wiki.title+'): '+String(r.wiki.text).slice(0,600));src.push('Wikipedia')}
+  if(r.ddg){L.push('DuckDuckGo: '+String(r.ddg.text).slice(0,300));src.push('DuckDuckGo')}
+  if(r.news&&r.news.length){L.push('News headlines: '+r.news.slice(0,4).map(n=>n.t+(n.s?' ('+n.s+')':'')).join('; '));src.push('Google News')}
+  if(!L.length)return {ctx:'',srcs:[]};
+  return {ctx:'\n\nLive web notes. Use them to answer, they may be incomplete. Name the source in a few words, like "According to Wikipedia". If they do not answer the question, say you could not find it.\n'+L.join('\n'),srcs:src};
+}
 const replyMax=()=>spoken()||S.len==='short'?90:S.len==='long'?400:160;
 const replyLim=()=>spoken()||S.len==='short'?400:S.len==='long'?1800:900;
 function clip(t,lim){if(t.length<=lim)return t;const c=t.slice(0,lim),i=Math.max(...['. ','! ','? ','.\n'].map(x=>c.lastIndexOf(x)));return i>lim*.5?c.slice(0,i+1):c}
 async function aiReply(text){
   if(capHit()){errorCard('The daily token limit you set has been reached. Raise it in Settings > Brain, or try again tomorrow.',null);return}
   const st=curStyle(),g=cloudOn();
+  let ctx='',srcs=[];
+  const plan=webPlan(text);
+  if(plan){
+    if(voiceOn)vstate('Looking it up…');
+    $('#st').textContent='looking it up…';
+    ({ctx,srcs}=webNotes(await webLookup(plan.q,plan.kinds)));
+    stText();
+  }
   /* Small on-device models copy examples, so they get two. Online models do not need them, and every token is billed. */
   const seeds=g?[]:[{u:'hey',a:st.g},{u:"what's the capital of France?",a:st.ex[0]}];
   const turns=seeds.concat(g?S.raw:S.raw.slice(-4));
   lastAiErr='';
-  let res=await ask(persona(),turns,text,true,0,replyMax());
-  if(res.text.length<2&&!g&&!lastAiErr){if(res.row)res.row.remove();res=await ask(persona(),turns,text,true,0,replyMax())}
+  let res=await ask(persona()+ctx,turns,text,true,0,replyMax()+(ctx?100:0));
+  if(res.text.length<2&&!g&&!lastAiErr){if(res.row)res.row.remove();res=await ask(persona()+ctx,turns,text,true,0,replyMax()+(ctx?100:0))}
   const out=clip(res.text,replyLim()),row=res.row;
   if(out.length<2){
     if(row)row.remove();
     errorCard(lastAiErr?'Ysella could not reply. '+lastAiErr:'Ysella did not answer.',()=>retryReply(text));return;
   }
   row.querySelector('.b').textContent=out;speakReply(out);
-  row.dataset.who='mira';row.dataset.ts=Date.now();lastRow={who:'mira',ts:Date.now()};
-  S.chat.push({who:'mira',text:out,ts:Date.now()});S.chat=S.chat.slice(-80);
+  if(srcs.length)row.append(mk('div','src','Sources: '+srcs.join(', ')));
+  row.dataset.who='ai';row.dataset.ts=Date.now();lastRow={who:'ai',ts:Date.now()};
+  S.chat.push({who:'ai',text:out,ts:Date.now()});S.chat=S.chat.slice(-80);
+  if(ASSIST)histPush('ai',out);
   S.raw.push({u:text,a:out});save();
   compactIfNeeded();
   setTimeout(()=>topUpBank(false),4000);
@@ -628,7 +765,7 @@ function compactIfNeeded(){
 async function compact(){
   if(compacting||!AI_ON())return;compacting=true;
   const kn=cloudOn()?3:2,old=S.raw.slice(0,-kn),keep=S.raw.slice(-kn);
-  const convo=old.map(x=>`User: ${x.u}\nMira: ${x.a}`).join('\n');
+  const convo=old.map(x=>`User: ${x.u}\nYsella: ${x.a}`).join('\n');
   const {text}=await ask('You turn chats into short memory notes. Output only the notes. Never add anything that is not in the chat. Never use emoji.',[],`Old notes: ${S.summary||'none'}\n\nNew chat:\n${convo}\n\nWrite the updated notes in under 90 words: facts about the user, their mood, plans, promises, ongoing topics.`,false,0,200);
   if(text.length>15){
     S.summary=text.slice(0,700);S.raw=keep;save();
@@ -767,9 +904,9 @@ function showActions(row){
   const item=(label,fn,danger)=>{const b=li(label,{go:()=>{hideActions();fn()},danger,chev:false});a.append(b)};
   item('Copy',()=>copyText(text));
   if(who==='me')item('Remember this',()=>{S.facts.push(text.slice(0,80));S.facts=S.facts.slice(-40);save();toast('Remembered')});
-  if(who==='mira'&&hasVoice())item('Read aloud',()=>{const s=S.speak;S.speak=true;speakReply(text);S.speak=s});
-  const lastMira=[...log.querySelectorAll('.row:not(.me):not(.card)')].pop()===row;
-  if(who==='mira'&&lastMira&&AI_ON()&&!busy)item('Try again',()=>regen(row));
+  if(who==='ai'&&hasVoice())item('Read aloud',()=>{const s=S.speak;S.speak=true;speakReply(text);S.speak=s});
+  const lastAi=[...log.querySelectorAll('.row:not(.me):not(.card)')].pop()===row;
+  if(who==='ai'&&lastAi&&AI_ON()&&!busy)item('Try again',()=>regen(row));
   item('Delete',()=>{S.chat=S.chat.filter(c=>!(String(c.ts)===row.dataset.ts&&c.who===who&&c.text===text));save();row.remove()},true);
   $('#scrim').classList.add('on');a.classList.add('on');
 }
@@ -777,7 +914,7 @@ async function regen(row){
   if(busy)return;
   const last=[...S.chat].reverse().find(c=>c.who==='me');if(!last)return;
   const ts=row.dataset.ts,txt=row.querySelector('.b').textContent;
-  S.chat=S.chat.filter(c=>!(String(c.ts)===ts&&c.who==='mira'&&c.text===txt));
+  S.chat=S.chat.filter(c=>!(String(c.ts)===ts&&c.who==='ai'&&c.text===txt));
   if(S.raw.length&&S.raw[S.raw.length-1].a===txt)S.raw.pop();
   row.remove();save();busy=true;
   try{await aiReply(last.text)}catch(e){}finally{busy=false}
@@ -798,6 +935,7 @@ function pgSettings(b){
     li('Brain',{value:activeBrain(),warn:activeBrain()==='Not set',go:()=>page('Brain',pgBrain)}),
     li('Personality',{value:curStyle().n,go:()=>page('Personality',pgStyles)}),
     li('Voice',{value:voiceSummary(),go:()=>page('Voice',pgVoice)}),
+    li('Voice assistant',{value:wakeSummary(),sub:'Language, accuracy and the wake word',go:()=>page('Voice assistant',pgListen)}),
     li('Default assistant',{sub:'Open Ysella from the power button or an edge swipe',go:()=>{try{Android.openSettings('assist')}catch(e){}}}),
     li('Assistant abilities',{sub:'Calls, alarms, apps, music and more',go:()=>{try{Android.openAbilities(isDark())}catch(e){}}})));
   b.append(sec('You',
@@ -805,7 +943,9 @@ function pgSettings(b){
     li('Memory',{value:memCount(),go:()=>page('Memory',pgMemory)})));
   b.append(sec('Tools',
     li('Search chats',{go:()=>page('Search chats',pgSearch)}),
+    li('Voice history',{value:(S.vhist||[]).length||'',go:()=>page('Voice history',pgHistory)}),
     li('Notes',{value:(S.pad||[]).length||'',go:()=>page('Notes',pgPad)}),
+    tog('Look things up online','Wikipedia, DuckDuckGo, Google News and weather. Personal chat never leaves the phone.',S.web!==false,v=>{S.web=v;save()}),
     li('Focus timer',{value:(S.focusEnd&&S.focusEnd>Date.now())?'Running':'',go:()=>page('Focus timer',pgFocus)})));
   b.append(sec('App',
     li('Notifications',{value:FREQ[S.proFreq||0],go:()=>page('Notifications',pgNotif)}),
@@ -816,6 +956,51 @@ function pgSettings(b){
 }
 
 /* ---------- tools ---------- */
+function wakeSummary(){try{const w=JSON.parse(Android.wakeStatus());return w.on?'Wake word on':''}catch(e){return ''}}
+function setWake(on,word){
+  let r='';
+  try{r=Android.setWake(on,word||'ysella')}catch(e){toast('Works inside the app');refresh();return}
+  if(r==='nosupport')toast('Needs Android 13 or newer with the offline speech pack');
+  else if(r==='nomic')toast('Allow the microphone, then switch it on');
+  refresh();
+}
+window.onWakeMic=()=>{try{Android.setWake(true,(JSON.parse(Android.wakeStatus()).word)||'ysella')}catch(e){}refresh()};
+function pgListen(b){
+  let sp={lang:'',online:true,phone:'en-US'},wk={supported:false,mic:false,overlay:false,on:false,word:'ysella'};
+  try{sp=JSON.parse(Android.speechPrefs())}catch(e){}
+  try{wk=JSON.parse(Android.wakeStatus())}catch(e){}
+  if(!hasVoice())b.append(note2('Voice input works inside the Ysella app.'));
+  const LANGS=[['','Phone language ('+sp.phone+')'],['en-IN','English (India)'],['en-US','English (US)'],['en-GB','English (UK)'],['en-AU','English (Australia)'],['hi-IN','Hindi'],['es-ES','Spanish'],['fr-FR','French'],['de-DE','German'],['pt-BR','Portuguese (Brazil)'],['ar-SA','Arabic'],['ru-RU','Russian'],['id-ID','Indonesian'],['ja-JP','Japanese'],['ko-KR','Korean'],['zh-CN','Chinese']];
+  b.append(sec('Recognition',tog('Best accuracy','Uses your phone’s online speech service, which understands accents and names better. Turn off to keep all listening on the phone.',sp.online,v=>{try{Android.setSpeechOnline(v)}catch(e){}})));
+  b.append(sec('Language',mk('p','cap','Pick the accent or language you speak. It helps with names and short commands.'),...LANGS.map(([k,n])=>choice(n,'',sp.lang===k,()=>{try{Android.setSpeechLang(k)}catch(e){}refresh()}))));
+  const ws=sec('Wake word');
+  const w=inp('text','ysella',wk.word||'ysella');
+  ws.append(tog('Say “'+((wk.word||'ysella').replace(/^./,c=>c.toUpperCase()))+'” to start','Listens while the phone is on and unlocked, using only the speech engine on the phone.',wk.on,v=>setWake(v,w.value.trim().toLowerCase())));
+  ws.append(fld('Wake word',w));
+  w.onchange=()=>{if(wk.on)setWake(true,w.value.trim().toLowerCase())};
+  ws.append(note2('If she does not react, type the word the way it sounds when you say it, for example “isela”.'));
+  if(!wk.supported)ws.append(msgBox('The wake word needs Android 13 or newer with the offline speech pack installed (phone Settings > Languages > Speech).','bad'));
+  else if(wk.on&&!wk.overlay){
+    ws.append(msgBox('Allow “Display over other apps” so Ysella can open when you say her name. Without it, you get a notification to tap.','bad'));
+    const x=btn('Allow display over other apps','sec blk',()=>{try{Android.openOverlaySettings()}catch(e){}});x.style.marginTop='10px';ws.append(x);
+  }
+  b.append(ws);
+}
+function pgHistory(b){
+  if(!Array.isArray(S.vhist))S.vhist=[];
+  b.append(sec('',tog('Save voice assistant history','Kept on this phone only, and included in your backup.',S.vhistOn!==false,v=>{S.vhistOn=v;save()})));
+  if(!S.vhist.length){b.append(note2('Nothing here yet. Conversations you have in the voice sheet will show up here.'));return}
+  b.append(sec('Conversations',...S.vhist.slice().reverse().map(h=>{
+    const first=((h.turns||[]).find(x=>x.who==='me')||(h.turns||[])[0]||{}).text||'Conversation';
+    return li(first.length>70?first.slice(0,70)+'…':first,{sub:fmt(h.ts)+' · '+(h.turns||[]).length+' messages',go:()=>page('Conversation',bb=>pgConvo(bb,h))});
+  })));
+  b.append(arm('Clear voice history',()=>{S.vhist=[];save();refresh()}));
+}
+function pgConvo(b,h){
+  b.append(sec('',...(h.turns||[]).map(t=>{const r=mk('div','vh');r.append(mk('small','',t.who==='me'?'You':'Ysella'),mk('p','',t.text));return r})));
+  const c=btn('Copy','sec blk',()=>copyText((h.turns||[]).map(t=>(t.who==='me'?'You: ':'Ysella: ')+t.text).join('\n')));c.style.marginTop='14px';b.append(c);
+  b.append(arm('Delete this conversation',()=>{S.vhist=S.vhist.filter(x=>x!==h);save();back();refresh()}));
+}
 function pgSearch(b){
   const q=inp('search','Search this conversation'),out=mk('div','');
   const run=()=>{
@@ -1130,7 +1315,7 @@ const topUpSoon=()=>setTimeout(()=>topUpBank(false),3000);
 function pullInbox(){
   try{
     const arr=JSON.parse(Android.takeInbox()||'[]');
-    arr.forEach(m=>{add('mira',m.t,m.ts);S.sent=(S.sent||[]).concat({t:m.t,ts:m.ts}).slice(-3)});
+    arr.forEach(m=>{add('ai',m.t,m.ts);S.sent=(S.sent||[]).concat({t:m.t,ts:m.ts}).slice(-3)});
     if(arr.length)save();
   }catch(e){}
 }
@@ -1202,23 +1387,23 @@ function pgPrivacy(b){
 function eraseAll(full){
   wiped=true;clearTimeout(_nt);
   try{window.Android&&Android.wipe(!!full)}catch(e){}
-  try{localStorage.removeItem('mira.v1')}catch(e){}
+  try{localStorage.removeItem('ysella.v1')}catch(e){}
   location.reload();
 }
 window.onBackupDone=ok=>{const m=$('#dmsg');if(m){m.textContent=ok?'Backup saved.':'Could not save the backup.';m.className='msg '+(ok?'ok':'bad')}};
 window.onImport=t=>{
   const m=$('#dmsg');
   try{
-    const o=JSON.parse(t);if(o.app!=='mira'||!o.state||typeof o.state!=='object')throw 0;
+    const o=JSON.parse(t);if(typeof o.app!=='string'||!o.state||typeof o.state!=='object')throw 0;
     wiped=true;clearTimeout(_nt);const j=JSON.stringify(o.state);
-    try{localStorage.setItem('mira.v1',j)}catch(e){}try{Android.saveState(j)}catch(e){}
+    try{localStorage.setItem('ysella.v1',j)}catch(e){}try{Android.saveState(j)}catch(e){}
     location.reload();
   }catch(e){if(m){m.textContent='That file is not a Ysella backup.';m.className='msg bad'}}
 };
 function pgData(b){
   const m=mk('div','');m.id='dmsg';
   const row=mk('div','btns');
-  row.append(btn('Back up','sec',()=>{try{Android.exportBackup(JSON.stringify({app:'mira',v:1,state:S}))}catch(e){m.className='msg bad';m.textContent='Works inside the Ysella app only.'}}),
+  row.append(btn('Back up','sec',()=>{try{Android.exportBackup(JSON.stringify({app:'ysella',v:1,state:S}))}catch(e){m.className='msg bad';m.textContent='Works inside the Ysella app only.'}}),
     btn('Restore','sec',()=>{try{Android.pickBackup()}catch(e){m.className='msg bad';m.textContent='Works inside the Ysella app only.'}}));
   b.append(sec('Backup',mk('p','lead','Updating the app keeps your data. Make a backup before you uninstall or change phones.'),row,m));
   b.append(sec('Erase',
@@ -1326,7 +1511,7 @@ function onboard(){
 }
 
 /* ---------- voice: dictation and hands-free chat ---------- */
-let voiceOn=false,speaking=false,vRetry=0,dictating=false,naturalDown=false,lastSpoken='';
+let voiceOn=false,speaking=false,vRetry=0,dictating=false,naturalDown=false,lastSpoken='',listening=false,lastVoiceAct=Date.now(),silent=0,_spkT=0;
 const spoken=()=>hasVoice()&&(voiceOn||S.speak);
 const hasVoice=()=>!!(window.Android&&Android.listen);
 function vstate(t){$('#vbar').hidden=!voiceOn;if(t)$('#vs').textContent=t;$('#vc').classList.toggle('on',voiceOn)}
@@ -1401,11 +1586,11 @@ window.onSwitch=(what,how)=>{
   const k=what+how;if(k===_swk&&Date.now()-_swt<600000)return;_swk=k;_swt=Date.now();
   note('The '+(what==='voice'?'voice':'chat')+' hit its limit, so I switched to the '+how+'.');
 };
-window.onSpeakDone=()=>{speaking=false;if(voiceOn)setTimeout(()=>{if(voiceOn&&!busy&&!speaking)micStart()},300)};
+window.onSpeakDone=()=>{speaking=false;lastVoiceAct=Date.now();if(voiceOn)setTimeout(()=>{if(voiceOn&&!busy&&!speaking&&!listening)micStart()},450)};
 function micStart(){
   if(!hasVoice())return;
   try{Android.stopSpeak()}catch(e){}
-  speaking=false;
+  speaking=false;lastVoiceAct=Date.now();
   if(voiceOn)vstate('Listening…');else{dictating=true;$('#mic').classList.add('on')}
   try{Android.listen()}catch(e){}
 }
@@ -1418,27 +1603,41 @@ function stopVoice(msg){
   if(was)setTimeout(compactIfNeeded,1500);
 }
 window.onHidden=()=>stopVoice();
-window.onSpeech=(t,fin)=>{
+window.onListenState=st=>{listening=(st==='ready'||st==='speech');lastVoiceAct=Date.now()};
+const STOP_RE=/^(?:ok(?:ay)? )?(?:stop|cancel|never ?mind|that'?s all|that is all|goodbye|good ?bye|bye(?: bye)?|close|exit|quit|be quiet|shut up)(?: now)?$/i;
+function endVoice(){stopVoice();if(ASSIST){try{Android.closeAssist()}catch(e){}}}
+window.onSpeech=(t,fin,alts)=>{
   t=String(t||'').trim();
   if(voiceOn){
-    if(!fin){$('#vs').textContent=t?'“'+t.slice(-60)+'”':'Listening…';return}
+    if(!fin){lastVoiceAct=Date.now();$('#vs').textContent=t?'“'+t.slice(-60)+'”':'Listening…';return}
+    listening=false;
     if(!t){window.onSpeechErr('7');return}
-    vRetry=0;vstate('Thinking…');send(t);
+    vRetry=0;silent=0;
+    if(STOP_RE.test(t.replace(/[.!?,]+$/,''))){endVoice();return}
+    vstate('Thinking…');send(t,Array.isArray(alts)?alts:[]);
   }else{
     $('#in').value=t;
     if(fin){dictating=false;$('#mic').classList.remove('on');$('#in').focus()}
   }
 };
+function resumeMic(ms){setTimeout(()=>{if(voiceOn&&!busy&&!speaking&&!listening)micStart()},ms)}
+const SPEECH_WHY={'1':'The speech service timed out.','2':'I could not reach the speech service. Check your connection, or turn off Best accuracy in Settings > Voice assistant.','3':'The microphone is not available right now.','4':'The speech service had a problem.','9':'Microphone permission is missing.','10':'The speech service is busy. Try again in a moment.','11':'The speech service disconnected.','12':'That language is not supported for speech.','13':'That language pack is not installed. Install it in your phone’s speech settings.'};
 window.onSpeechErr=c=>{
-  c=String(c);
-  if(c==='5')return;
+  c=String(c);listening=false;
   dictating=false;$('#mic').classList.remove('on');
   if(c==='permission'){stopVoice();note('Allow microphone access, then tap the mic again.');return}
   if(c==='unavailable'){stopVoice();note('Voice input is not available on this phone.');return}
-  if(!voiceOn){if(c!=='7'&&c!=='6')note('I could not hear you. Check your connection or install an offline language pack.');return}
-  if((c==='7'||c==='6')&&vRetry<2){vRetry++;setTimeout(()=>{if(voiceOn&&!busy&&!speaking)micStart()},300);return}
-  if(c==='8'&&vRetry<3){vRetry++;setTimeout(()=>{if(voiceOn&&!busy&&!speaking)micStart()},700);return}
-  stopVoice('Voice chat paused. Tap the wave icon to continue.');
+  if(!voiceOn){if(c!=='7'&&c!=='6'&&c!=='5')note('I could not hear you. Check your connection or install an offline language pack.');return}
+  if(c==='7'||c==='6'){
+    /* nobody spoke: keep listening for a while, then let the conversation end */
+    if(++silent<=(ASSIST?4:3)){resumeMic(300);return}
+    silent=0;
+    if(ASSIST){endVoice();return}
+    stopVoice('Voice chat paused. Tap the wave icon to continue.');return;
+  }
+  if(c==='5'||c==='8'){if(vRetry<5){vRetry++;resumeMic(c==='8'?700:500);return}}
+  else if(vRetry<2){vRetry++;resumeMic(900);return}
+  stopVoice((SPEECH_WHY[c]?SPEECH_WHY[c]+' ':'')+'Voice chat paused. Tap the mic to continue.');
 };
 window.onMicGranted=()=>{try{Android.listen()}catch(e){}};
 function initUI(){
@@ -1466,7 +1665,14 @@ function initUI(){
     $('#vc').onclick=()=>{if(voiceOn){stopVoice('Voice chat ended');return}if(dictating)micStop();voiceOn=true;vRetry=0;vstate('Listening…');micStart()};
     $('#mic').onclick=()=>{if(voiceOn)return;dictating?micStop():micStart()};
     $('#vend').onclick=()=>stopVoice('Voice chat ended');
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&!ASSIST)stopVoice()});
+    /* Safety net: if the microphone ever goes quiet in the middle of a conversation, start it again. */
+    setInterval(()=>{
+      if(!voiceOn)return;
+      if(speaking){if(!_spkT)_spkT=Date.now();else if(Date.now()-_spkT>Math.max(25000,lastSpoken.length*150)){speaking=false;_spkT=0}}else _spkT=0;
+      if(listening&&Date.now()-lastVoiceAct>20000){listening=false;try{Android.stopListen()}catch(e){}}
+      if(!busy&&!speaking&&!listening&&Date.now()-lastVoiceAct>3000)micStart();
+    },1500);
   }
   /* alarms can be lost when the phone restarts or the app is updated, so set them again */
   try{
@@ -1485,13 +1691,13 @@ async function retryReply(text){
   if(busy)return;busy=true;
   try{await aiReply(text)}catch(e){errorCard('Something went wrong.',()=>retryReply(text))}finally{busy=false}
 }
-async function send(text){
+async function send(text,alts){
   text=text.trim();if(!text||busy)return;
   busy=true;const em=$('#empty');if(em)em.remove();dropCards();
   add('me',text);S.last=Date.now();save();
   try{
     await waitLocal();
-    const r=brain(text);
+    const r=brain(text,alts);
     if(r==='__NOAI__')needBrain(text);
     else if(r===null)await aiReply(text);
     else await say(r);
@@ -1524,10 +1730,10 @@ function startAssist(){
   }).observe(log,{childList:true,subtree:true,characterData:true});
   new MutationObserver(()=>{
     const v=$('#vs').textContent;
-    if(/^(Listening|Thinking)/.test(v)||v.startsWith('“')){reply='';setT(v)}
+    if(/^(Listening|Thinking|Looking)/.test(v)||v.startsWith('“')){reply='';setT(v)}
   }).observe($('#vs'),{childList:true,characterData:true,subtree:true});
   new MutationObserver(()=>mic.classList.toggle('on',voiceOn)).observe($('#vc'),{attributes:true,attributeFilter:['class']});
-  mic.onclick=()=>{if(voiceOn){stopVoice();reply='';setT('Tap the mic to talk')}else $('#vc').click()};
+  mic.onclick=()=>{if(voiceOn&&speaking){micStart();return}if(voiceOn){stopVoice();reply='';setT('Tap the mic to talk')}else $('#vc').click()};
   $('#as-spk').onclick=e=>{muted=!muted;e.currentTarget.classList.toggle('off',muted);if(muted){try{Android.stopSpeak()}catch(_){}}};
   $('#as-x').onclick=close;
   $('#as-exp').onclick=()=>{stopVoice();try{Android.openApp()}catch(e){}};

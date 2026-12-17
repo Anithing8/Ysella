@@ -3,6 +3,7 @@ package app.ysella.chat
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -10,6 +11,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.webkit.WebView
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
@@ -32,9 +34,9 @@ class Voice(private val a: MainActivity, private val web: WebView) {
                 tts?.setSpeechRate(rate)
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(id: String?) {}
-                    override fun onDone(id: String?) { if (id == "mira" || id == "mira_last") done() }
+                    override fun onDone(id: String?) { if (id == "ysella" || id == "ysella_last") done() }
                     @Deprecated("Deprecated in Java")
-                    override fun onError(id: String?) { if (id == "mira" || id == "mira_last") done() }
+                    override fun onError(id: String?) { if (id == "ysella" || id == "ysella_last") done() }
                 })
             }
         }
@@ -44,7 +46,7 @@ class Voice(private val a: MainActivity, private val web: WebView) {
         val t = tts
         if (!ttsReady || t == null) { done(); return }
         t.setSpeechRate(rate)
-        if (t.speak(text.take(1500), TextToSpeech.QUEUE_FLUSH, null, "mira") != TextToSpeech.SUCCESS) done()
+        if (t.speak(text.take(1500), TextToSpeech.QUEUE_FLUSH, null, "ysella") != TextToSpeech.SUCCESS) done()
     }
 
     private fun applyVoice() {
@@ -88,9 +90,9 @@ class Voice(private val a: MainActivity, private val web: WebView) {
                 t.setSpeechRate((o.optDouble("r", 1.0).toFloat() * rate).coerceIn(0.5f, 2f))
                 t.setPitch(o.optDouble("p", 1.0).toFloat().coerceIn(0.6f, 1.6f))
                 val last = i == arr.length() - 1
-                t.speak(o.getString("t"), if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, if (last) "mira_last" else "mira_$i")
+                t.speak(o.getString("t"), if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, if (last) "ysella_last" else "ysella_$i")
                 val pause = o.optInt("pause", 0)
-                if (pause > 0 && !last) t.playSilentUtterance(pause.toLong(), TextToSpeech.QUEUE_ADD, "mira_p$i")
+                if (pause > 0 && !last) t.playSilentUtterance(pause.toLong(), TextToSpeech.QUEUE_ADD, "ysella_p$i")
             }
             t.setPitch(1f)
         } catch (_: Throwable) { done() }
@@ -103,6 +105,28 @@ class Voice(private val a: MainActivity, private val web: WebView) {
     private fun first(b: Bundle?): String =
         b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
 
+    fun setLang(tag: String) { a.prefs.edit().putString("speech_lang", tag.trim()).apply() }
+    fun setOnline(on: Boolean) { a.prefs.edit().putBoolean("speech_online", on).apply() }
+
+    @Volatile private var bias: List<String> = emptyList()
+    @Volatile private var biasStamp = 0L
+
+    /** Contact and app names, handed to the speech engine as hints so it prefers them over look-alike words. */
+    private fun refreshBias() {
+        if (System.currentTimeMillis() - biasStamp < 300_000) return
+        biasStamp = System.currentTimeMillis()
+        Thread {
+            try {
+                val l = LinkedHashSet<String>()
+                l.addAll(Contacts.names(a))
+                val pm = a.packageManager
+                pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                    .map { it.loadLabel(pm).toString() }.filter { it.length in 3..20 }.take(30).forEach { l.add(it) }
+                bias = l.take(90)
+            } catch (_: Throwable) {}
+        }.start()
+    }
+
     fun listen() {
         a.runOnUiThread {
             if (!SpeechRecognizer.isRecognitionAvailable(a)) { js("window.onSpeechErr&&onSpeechErr('unavailable')"); return@runOnUiThread }
@@ -110,28 +134,41 @@ class Voice(private val a: MainActivity, private val web: WebView) {
                 a.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2)   // result arrives in MainActivity
                 return@runOnUiThread
             }
+            refreshBias()
             try { rec?.destroy() } catch (_: Throwable) {}
             val r = SpeechRecognizer.createSpeechRecognizer(a)
             rec = r
             r.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(p: Bundle?) {}
-                override fun onBeginningOfSpeech() {}
+                override fun onReadyForSpeech(p: Bundle?) { js("window.onListenState&&onListenState('ready')") }
+                override fun onBeginningOfSpeech() { js("window.onListenState&&onListenState('speech')") }
                 override fun onRmsChanged(v: Float) {}
                 override fun onBufferReceived(b: ByteArray?) {}
                 override fun onEndOfSpeech() {}
-                override fun onError(e: Int) { js("window.onSpeechErr&&onSpeechErr('$e')") }
-                override fun onResults(b: Bundle?) { js("window.onSpeech&&onSpeech(${JSONObject.quote(first(b))},true)") }
+                override fun onError(e: Int) { js("window.onListenState&&onListenState('end');window.onSpeechErr&&onSpeechErr('$e')") }
+                override fun onResults(b: Bundle?) {
+                    val all = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()
+                    val alts = JSONArray(all.drop(1).take(4))
+                    js("window.onListenState&&onListenState('end');window.onSpeech&&onSpeech(${JSONObject.quote(all.firstOrNull() ?: "")},true,$alts)")
+                }
                 override fun onPartialResults(b: Bundle?) {
                     val t = first(b)
                     if (t.isNotEmpty()) js("window.onSpeech&&onSpeech(${JSONObject.quote(t)},false)")
                 }
                 override fun onEvent(t: Int, p: Bundle?) {}
             })
+            val tag = (a.prefs.getString("speech_lang", "") ?: "").ifEmpty { Locale.getDefault().toLanguageTag() }
+            val online = a.prefs.getBoolean("speech_online", true)
             val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, !online)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
+                .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, a.packageName)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
+            if (Build.VERSION.SDK_INT >= 33 && bias.isNotEmpty())
+                i.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(bias))
             r.startListening(i)
         }
     }

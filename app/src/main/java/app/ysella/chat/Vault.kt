@@ -11,7 +11,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** AES-GCM encryption with a key that never leaves the Android Keystore. Used for API keys. */
 object Vault {
-    private const val ALIAS = "mira_vault"
+    private const val ALIAS = "ysella_vault"
     private const val PREFIX = "v1:"
 
     private fun key(): SecretKey {

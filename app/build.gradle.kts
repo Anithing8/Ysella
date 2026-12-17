@@ -8,12 +8,13 @@ android {
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "1.0"
         ndk { abiFilters += listOf("arm64-v8a") }
+        resourceConfigurations += listOf("en")   // drops translations that libraries bring along
     }
     // The same key signs every build. Android only allows an in-place update when the signature matches.
     signingConfigs {
         getByName("debug") {
-            storeFile = file("mira.keystore"); storePassword = "miraapp123"
-            keyAlias = "mira"; keyPassword = "miraapp123"
+            storeFile = file("ysella.keystore"); storePassword = "ysella2026"; storeType = "pkcs12"
+            keyAlias = "ysella"; keyPassword = "ysella2026"
         }
     }
     buildTypes {
@@ -22,6 +23,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")   // same stable key, so releases update in place
         }
     }
+    // Native libraries are stored compressed inside the APK, which makes the file you download much smaller.
+    // (Set this to false for a bigger file that uses less room once installed.)
+    packaging { jniLibs { useLegacyPackaging = true } }
     lint { checkReleaseBuilds = false; abortOnError = false }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }

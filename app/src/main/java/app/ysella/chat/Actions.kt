@@ -3,7 +3,6 @@ package app.ysella.chat
 import android.Manifest
 import android.app.SearchManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
@@ -12,7 +11,6 @@ import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
 import android.provider.AlarmClock
-import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
@@ -28,16 +26,28 @@ import java.util.concurrent.TimeUnit
  * Things Ysella can do on the phone when she is asked out loud or in the chat.
  * run() returns the reply to show, or "" when the sentence is not a phone command (the chat then answers as usual).
  * Calls and texts only open the dialer or the message screen, so nothing is sent without a tap.
+ * alts are the other ways the speech engine thought it heard the sentence. They rescue misheard names.
  */
 class Actions(private val a: MainActivity) {
     private val ui = Handler(Looper.getMainLooper())
     private val off = "That one is turned off in Assistant abilities."
-    private val notNames = setOf("me", "you", "it", "back", "later", "ysella", "this", "that", "them", "him", "her")
+    private val notNames = setOf("me", "you", "it", "back", "later", "ysella", "this", "that", "them", "him", "her", "off", "out", "up", "in")
+
+    private val callRx = rx("(?:call|phone|ring|dial)\\s+(.+)")
+    private val textRx = rx("(?:text|sms|message)\\s+(.+?)(?:\\s+(?:saying|that says|and say|say)\\s+(.+))?")
+
+    private class Pending(val verb: String, val body: String, val options: List<Contacts.Person>, val at: Long)
+    private var pending: Pending? = null
 
     private fun on(k: String) = a.prefs.getBoolean("ab_$k", true)
     private fun rx(p: String) = Regex(p, RegexOption.IGNORE_CASE)
     private fun norm(s: String) = s.lowercase(Locale.getDefault()).filter { it.isLetterOrDigit() }
     private fun audio(): AudioManager = a.getSystemService(AudioManager::class.java)
+
+    private fun tidy(raw: String): String = raw.trim()
+        .replace(rx("[?!.,]+$"), "")
+        .replace(rx("^(?:hey |ok |okay )?(?:ysella[, ]+)?(?:please |can you |could you |would you |will you )?"), "")
+        .replace(rx(" please$"), "").trim()
 
     /** Starts something that does not take the screen away (alarm, timer) and says whether it worked. */
     private fun launchNow(i: Intent): Boolean {
@@ -56,13 +66,15 @@ class Actions(private val a: MainActivity) {
         ui.postDelayed({ try { a.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Throwable) {} }, 1400)
     }
 
-    fun run(raw: String): String {
-        val o = raw.trim()
-            .replace(rx("[?!.,]+$"), "")
-            .replace(rx("^(?:hey |ok |okay )?(?:ysella[, ]+)?(?:please |can you |could you |would you |will you )?"), "")
-            .replace(rx(" please$"), "").trim()
-        if (o.isEmpty() || o.length > 160) return ""
+    fun run(raw: String, alts: List<String> = emptyList()): String {
+        val primary = tidy(raw)
+        if (primary.isEmpty() || primary.length > 160) return ""
+        val others = alts.map { tidy(it) }.filter { it.isNotEmpty() && it.length <= 160 && !it.equals(primary, true) }.distinct().take(4)
+        pendingReply(primary, others)?.let { return it }
+        return one(primary, others, true)
+    }
 
+    private fun one(o: String, others: List<String>, tryOthers: Boolean): String {
         // ---- answers that need no permission
         if (rx("(?:what(?:'s| is) )?(?:the )?(?:current )?time(?: is it)?(?: now)?|what time is it(?: now)?").matches(o))
             return "It's " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()) + "."
@@ -166,23 +178,19 @@ class Actions(private val a: MainActivity) {
         }
 
         // ---- calls and texts: they only open the dialer or the message screen
-        rx("(?:call|phone|ring|dial)\\s+(.+)").matchEntire(o)?.let { r ->
+        callRx.matchEntire(o)?.let { r ->
             val who = r.groupValues[1].removePrefix("my ").trim()
-            if (who.split(" ").first().lowercase(Locale.getDefault()) in notNames || who.split(" ").size > 3) return@let
+            if (blocked(who)) return@let
             if (!on("calls")) return off
-            val t = target(who) ?: return needContactsOrMissing(who)
-            later(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(t.second))))
-            return "Opening the dialer for ${t.first}."
+            return resolve("call", names(who, others, callRx), "")
         }
-        rx("(?:text|sms|message)\\s+(.+?)(?:\\s+(?:saying|that says|and say|say)\\s+(.+))?").matchEntire(o)?.let { r ->
+        textRx.matchEntire(o)?.let { r ->
             val who = r.groupValues[1].removePrefix("my ").trim()
             val body = r.groupValues[2].trim()
             if (o.startsWith("message", true) && body.isEmpty()) return@let
-            if (who.split(" ").first().lowercase(Locale.getDefault()) in notNames || who.split(" ").size > 3) return@let
+            if (blocked(who)) return@let
             if (!on("texts")) return off
-            val t = target(who) ?: return needContactsOrMissing(who)
-            later(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(t.second))).putExtra("sms_body", body))
-            return "Opening a message to ${t.first}" + if (body.isNotEmpty()) " with your text ready. Tap send when it looks right." else "."
+            return resolve("text", names(who, others, textRx), body)
         }
 
         // ---- maps and web
@@ -194,7 +202,7 @@ class Actions(private val a: MainActivity) {
             later(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(near))))
             return "Looking for $near nearby."
         }
-        rx("(?:search(?: the web| google| online)?(?: for)?|google|look up)\\s+(.+)").matchEntire(o)?.let { r ->
+        rx("(?:search (?:the web|google|online)(?: for)?|web search(?: for)?|google search(?: for)?|google for)\\s+(.+)").matchEntire(o)?.let { r ->
             if (!on("web")) return off
             val q = r.groupValues[1].trim()
             later(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, q))
@@ -208,16 +216,95 @@ class Actions(private val a: MainActivity) {
             if (!on("apps")) return off
             val pm = a.packageManager
             val apps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            val tries = listOf(name) + others.mapNotNull { rx("(?:open|launch|start)\\s+(?:the\\s+)?(.+?)(?: app)?").matchEntire(it)?.groupValues?.get(1) }
             val key = norm(name)
             val hit = apps.firstOrNull { norm(it.loadLabel(pm).toString()) == key }
                 ?: apps.firstOrNull { norm(it.loadLabel(pm).toString()).startsWith(key) }
                 ?: apps.firstOrNull { norm(it.loadLabel(pm).toString()).contains(key) }
+                ?: apps.maxByOrNull { app -> tries.maxOf { Contacts.similar(it, app.loadLabel(pm).toString()) } }
+                    ?.takeIf { app -> tries.maxOf { Contacts.similar(it, app.loadLabel(pm).toString()) } >= 0.82 }
                 ?: return "I can't find an app called $name."
             val li = pm.getLaunchIntentForPackage(hit.activityInfo.packageName) ?: return "I can't open ${hit.loadLabel(pm)}."
             later(li)
             return "Opening ${hit.loadLabel(pm)}."
         }
+
+        // A name that was misheard in the main version may be right in another one.
+        if (tryOthers) for (alt in others) {
+            if (callRx.matches(alt) || textRx.matches(alt)) {
+                val r = one(alt, emptyList(), false)
+                if (r.isNotEmpty()) return r
+            }
+        }
         return ""
+    }
+
+    private fun blocked(who: String): Boolean {
+        val w = who.split(" ").filter { it.isNotEmpty() }
+        return w.isEmpty() || w.first().lowercase(Locale.getDefault()) in notNames || w.size > 3
+    }
+
+    /** The name as heard in the main version and in the other versions of the same sentence. */
+    private fun names(who: String, others: List<String>, r: Regex): List<String> {
+        val l = ArrayList<String>()
+        l.add(who)
+        for (alt in others) {
+            val m = r.matchEntire(alt) ?: continue
+            val w = m.groupValues[1].removePrefix("my ").trim()
+            if (w.isNotEmpty() && !blocked(w) && w !in l) l.add(w)
+        }
+        return l
+    }
+
+    private fun resolve(verb: String, who: List<String>, body: String): String {
+        val first = who.first()
+        if (first.length >= 3 && first.all { it.isDigit() || it in " +-()" } && first.count { it.isDigit() } >= 3)
+            return finish(verb, Contacts.Person(first, first.filter { it.isDigit() || it == '+' }), body)
+        if (!Contacts.allowed(a)) {
+            a.runOnUiThread { try { a.requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 3) } catch (_: Throwable) {} }
+            return "I need access to your contacts to find $first. Allow it, then ask me again."
+        }
+        val ms = Contacts.find(a, who)
+        if (ms.isEmpty()) return "I couldn't find $first in your contacts."
+        val close = ms.filter { ms[0].score - it.score < 0.03 }
+        if (close.size > 1) {
+            val opts = close.take(3).map { it.person }
+            pending = Pending(verb, body, opts, System.currentTimeMillis())
+            return "Which one: " + opts.joinToString(" or ") { it.name } + "?"
+        }
+        return finish(verb, ms[0].person, body)
+    }
+
+    private fun finish(verb: String, p: Contacts.Person, body: String): String {
+        return if (verb == "call") {
+            later(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(p.number))))
+            "Opening the dialer for ${p.name}."
+        } else {
+            later(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(p.number))).putExtra("sms_body", body))
+            "Opening a message to ${p.name}" + if (body.isNotEmpty()) " with your text ready. Tap send when it looks right." else "."
+        }
+    }
+
+    /** The answer to "Which one?" for a name that matched more than one contact. */
+    private fun pendingReply(o: String, alts: List<String>): String? {
+        val p = pending ?: return null
+        if (System.currentTimeMillis() - p.at > 45_000) { pending = null; return null }
+        if (rx("cancel|never ?mind|forget it|stop|no").matches(o)) { pending = null; return "Okay." }
+        val ord = mapOf("first" to 0, "1" to 0, "one" to 0, "second" to 1, "2" to 1, "two" to 1, "third" to 2, "3" to 2, "three" to 2)
+        var idx = -1
+        for (w in o.lowercase(Locale.getDefault()).split(' ')) ord[w]?.let { idx = it }
+        if (idx !in p.options.indices) {
+            val words = (listOf(o) + alts).flatMap { it.split(' ') }.filter { it.length > 1 }
+            val counts = p.options.map { per ->
+                val toks = per.name.split(' ').filter { it.length > 1 }
+                words.count { w -> toks.any { t -> Contacts.similar(w, t) >= 0.8 } }
+            }
+            val top = counts.maxOrNull() ?: 0
+            idx = if (top > 0 && counts.count { it == top } == 1) counts.indexOf(top) else -1
+        }
+        pending = null
+        if (idx !in p.options.indices) return null
+        return finish(p.verb, p.options[idx], p.body)
     }
 
     private fun abilities(): String {
@@ -230,20 +317,18 @@ class Actions(private val a: MainActivity) {
         if (on("maps")) l.add("start directions")
         if (on("web")) l.add("search the web")
         if (on("music")) l.add("play music")
-        val tail = "I can also tell you the time, the date and your battery, and keep reminders and notes."
+        val tail = "I can also look things up online, tell you the weather and the news, do quick maths and unit conversions, tell you the time, the date and your battery, and keep reminders and notes."
         return if (l.isEmpty()) tail else "I can " + l.dropLast(1).joinToString(", ") + (if (l.size > 1) " and " else "") + l.last() + ". " + tail
     }
 
-    private fun torch(v: Boolean): String {
-        return try {
-            val cm = a.getSystemService(CameraManager::class.java)
-            val id = cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
-                ?: return "This phone has no flashlight."
-            cm.setTorchMode(id, v)
-            a.prefs.edit().putBoolean("torch", v).apply()
-            if (v) "Flashlight on." else "Flashlight off."
-        } catch (_: Throwable) { "I couldn't reach the flashlight." }
-    }
+    private fun torch(v: Boolean): String = try {
+        val cm = a.getSystemService(CameraManager::class.java)
+        val id = cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
+            ?: return "This phone has no flashlight."
+        cm.setTorchMode(id, v)
+        a.prefs.edit().putBoolean("torch", v).apply()
+        if (v) "Flashlight on." else "Flashlight off."
+    } catch (_: Throwable) { "I couldn't reach the flashlight." }
 
     private fun nice(h: Int, m: Int): String {
         val c = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m) }
@@ -288,39 +373,5 @@ class Actions(private val a: MainActivity) {
             h = if (at(h % 12).after(now)) h % 12 else if (at(h % 12 + 12).after(now)) h % 12 + 12 else h % 12
         }
         return h to mi
-    }
-
-    /** A number to dial or text: either spoken digits, or a contact looked up by name. */
-    private fun target(who: String): Pair<String, String>? {
-        if (who.length >= 3 && who.all { it.isDigit() || it in " +-()" } && who.count { it.isDigit() } >= 3)
-            return who to who.filter { it.isDigit() || it == '+' }
-        return contact(who)
-    }
-
-    private fun hasContacts() = a.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
-
-    private fun needContactsOrMissing(who: String): String {
-        if (hasContacts()) return "I couldn't find $who in your contacts."
-        a.runOnUiThread { try { a.requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 3) } catch (_: Throwable) {} }
-        return "I need access to your contacts to find $who. Allow it, then ask me again."
-    }
-
-    private fun contact(name: String): Pair<String, String>? {
-        if (!hasContacts()) return null
-        val c = a.contentResolver.query(
-            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
-            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?", arrayOf("%$name%"), null
-        ) ?: return null
-        var best: Pair<String, String>? = null
-        var score = -1
-        c.use {
-            while (it.moveToNext()) {
-                val n = it.getString(0) ?: continue
-                val sc = if (n.equals(name, true)) 3 else if (n.startsWith(name, true)) 2 else 1
-                if (sc > score) { score = sc; best = n to (it.getString(1) ?: "") }
-            }
-        }
-        return best
     }
 }

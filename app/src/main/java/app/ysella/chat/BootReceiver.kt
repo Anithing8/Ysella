@@ -7,7 +7,7 @@ import android.content.Intent
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (i.action != Intent.ACTION_BOOT_COMPLETED) return
-        val sp = c.getSharedPreferences("mira_alarms", 0)
+        val sp = c.getSharedPreferences("ysella_alarms", 0)
         val now = System.currentTimeMillis()
         for ((id, v) in sp.all) {
             if (id == "proactive") continue

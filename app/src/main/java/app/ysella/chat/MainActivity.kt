@@ -41,7 +41,7 @@ open class MainActivity : Activity() {
     private var pendingBackup: String? = null
     private var lastPause = 0L
     private var skipLock = false
-    val prefs by lazy { getSharedPreferences("mira", 0) }
+    val prefs by lazy { getSharedPreferences("ysella", 0) }
     val actions by lazy { Actions(this) }
 
     fun engine(): String = prefs.getString("engine", "local") ?: "local"
@@ -78,6 +78,7 @@ open class MainActivity : Activity() {
         applySecure(prefs.getBoolean("secure", false))
         if (prefs.getBoolean("lock", false)) lock()
         web.loadUrl(entryUrl())
+        if (!isAssist() && prefs.getBoolean("wake", false)) WakeService.start(this)
     }
 
     fun js(code: String) { web.post { web.evaluateJavascript(code, null) } }
@@ -105,6 +106,7 @@ open class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        WakeService.hold(true)
         js("window.onShown&&onShown()")
         if (skipLock) { skipLock = false; return }
         if (prefs.getBoolean("lock", false) && lastPause > 0 && web.visibility == View.VISIBLE &&
@@ -113,15 +115,23 @@ open class MainActivity : Activity() {
 
     override fun onPause() {
         lastPause = System.currentTimeMillis()
-        voice.stopAll()
-        natural.stop()
-        local.stop()
-        js("window.onHidden&&onHidden()")
+        // The voice sheet keeps talking and listening while a permission dialog or the system briefly covers it.
+        if (!isAssist()) {
+            voice.stopAll()
+            natural.stop()
+            local.stop()
+            WakeService.hold(false)
+            js("window.onHidden&&onHidden()")
+        }
         super.onPause()
     }
 
     override fun onRequestPermissionsResult(rc: Int, p: Array<out String>, r: IntArray) {
         super.onRequestPermissionsResult(rc, p, r)
+        if (rc == 4) {
+            if (r.isNotEmpty() && r[0] == PackageManager.PERMISSION_GRANTED) js("window.onWakeMic&&onWakeMic()")
+            return
+        }
         if (rc == 2) {
             if (r.isNotEmpty() && r[0] == PackageManager.PERMISSION_GRANTED) js("window.onMicGranted&&onMicGranted()")
             else js("window.onSpeechErr&&onSpeechErr('permission')")
@@ -146,7 +156,7 @@ open class MainActivity : Activity() {
     /** Erase user data. full = also the AI model, the Gemini key and every setting. */
     fun wipe(full: Boolean) {
         Alarms.cancelAll(this)
-        getSharedPreferences("mira_state", 0).edit().clear().apply()
+        getSharedPreferences("ysella_state", 0).edit().clear().apply()
         Proactive.reset(this)
         dl.cancel()
         if (full) { llm.unload(); llm.file.delete(); local.remove(); prefs.edit().clear().apply() }
@@ -293,6 +303,40 @@ class Bridge(private val a: MainActivity) {
         }
     }
     @JavascriptInterface fun runAction(text: String): String = try { a.actions.run(text) } catch (_: Throwable) { "" }
+    @JavascriptInterface fun runActionAlts(text: String, alts: String): String = try {
+        val arr = org.json.JSONArray(alts)
+        a.actions.run(text, (0 until arr.length()).map { arr.optString(it) })
+    } catch (_: Throwable) { "" }
+    @JavascriptInterface fun webLookup(id: String, query: String, kinds: String) { Web.lookup(a, id, query.take(200), kinds) }
+    @JavascriptInterface fun setSpeechLang(tag: String) { a.voice.setLang(tag) }
+    @JavascriptInterface fun setSpeechOnline(on: Boolean) { a.voice.setOnline(on) }
+    @JavascriptInterface fun speechPrefs(): String = JSONObject()
+        .put("lang", a.prefs.getString("speech_lang", "") ?: "").put("online", a.prefs.getBoolean("speech_online", true))
+        .put("phone", java.util.Locale.getDefault().toLanguageTag()).toString()
+    @JavascriptInterface fun wakeStatus(): String = JSONObject()
+        .put("supported", WakeService.supported(a))
+        .put("mic", a.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+        .put("overlay", android.provider.Settings.canDrawOverlays(a))
+        .put("on", a.prefs.getBoolean("wake", false))
+        .put("word", a.prefs.getString("wake_word", "ysella") ?: "ysella").toString()
+    @JavascriptInterface fun setWake(on: Boolean, word: String): String {
+        if (!on) { a.prefs.edit().putBoolean("wake", false).apply(); WakeService.stop(a); return "off" }
+        if (!WakeService.supported(a)) return "nosupport"
+        if (a.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            a.runOnUiThread { a.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 4) }
+            return "nomic"
+        }
+        a.prefs.edit().putBoolean("wake", true).putString("wake_word", word.trim().lowercase().ifEmpty { "ysella" }.take(30)).apply()
+        WakeService.start(a)
+        return "ok"
+    }
+    @JavascriptInterface fun openOverlaySettings() {
+        a.runOnUiThread {
+            try {
+                a.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + a.packageName)))
+            } catch (_: Throwable) {}
+        }
+    }
     @JavascriptInterface fun openAbilities(dark: Boolean) {
         a.runOnUiThread { a.startActivity(Intent(a, AbilitiesActivity::class.java).putExtra("dark", dark)) }
     }
@@ -412,8 +456,8 @@ class Bridge(private val a: MainActivity) {
     }
 
     // --- data: native copy of the app state (survives WebView storage loss), backup, erase ---
-    @JavascriptInterface fun saveState(s: String) { a.getSharedPreferences("mira_state", 0).edit().putString("s", s).apply() }
-    @JavascriptInterface fun loadState(): String = a.getSharedPreferences("mira_state", 0).getString("s", "") ?: ""
+    @JavascriptInterface fun saveState(s: String) { a.getSharedPreferences("ysella_state", 0).edit().putString("s", s).apply() }
+    @JavascriptInterface fun loadState(): String = a.getSharedPreferences("ysella_state", 0).getString("s", "") ?: ""
     @JavascriptInterface fun exportBackup(json: String) { a.runOnUiThread { a.exportBackup(json) } }
     @JavascriptInterface fun pickBackup() { a.runOnUiThread { a.pickBackup() } }
     @JavascriptInterface fun wipe(full: Boolean) = a.wipe(full)

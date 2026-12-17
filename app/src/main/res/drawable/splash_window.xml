@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Window background for Android 11 and older: warm near-black with the logo centred. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/mira_splash"/>
+    <item android:drawable="@color/splash_bg"/>
     <item>
         <bitmap android:src="@drawable/splash_logo" android:gravity="center"/>
     </item>

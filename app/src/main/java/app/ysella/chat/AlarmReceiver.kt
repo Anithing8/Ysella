@@ -33,6 +33,6 @@ class AlarmReceiver : BroadcastReceiver() {
         if (rep > 0) {
             val now = System.currentTimeMillis()
             Alarms.set(c, id, Alarms.nextAfter(if (planned > 0) planned else now, rep, now), text, true, rep)
-        } else c.getSharedPreferences("mira_alarms", 0).edit().remove(id).apply()
+        } else c.getSharedPreferences("ysella_alarms", 0).edit().remove(id).apply()
     }
 }

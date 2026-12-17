@@ -10,9 +10,9 @@ import android.os.Build
 
 /** One place that builds every notification Ysella posts. */
 object Notifier {
-    const val REMINDERS = "mira"
-    const val CHECKIN = "mira_checkin"
-    const val MESSAGES = "mira_msgs"
+    const val REMINDERS = "ysella"
+    const val CHECKIN = "ysella_checkin"
+    const val MESSAGES = "ysella_msgs"
 
     fun enabled(c: Context): Boolean =
         c.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() != false

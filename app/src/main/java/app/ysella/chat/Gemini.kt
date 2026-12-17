@@ -16,7 +16,7 @@ class Gemini(c: Context, private val web: WebView) {
     private val ctx = c.applicationContext
     companion object { const val DEFAULT_MODEL = "gemini-3.1-flash-lite" }
 
-    private val prefs = c.getSharedPreferences("mira", 0)
+    private val prefs = c.getSharedPreferences("ysella", 0)
     private val ex = Executors.newCachedThreadPool()
 
     var key: String

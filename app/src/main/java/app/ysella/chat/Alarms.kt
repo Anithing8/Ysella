@@ -20,16 +20,16 @@ object Alarms {
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ts, p)
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ts, p)
-        if (persist) c.getSharedPreferences("mira_alarms", 0).edit().putString(id, "$ts|$rep|$text").apply()
+        if (persist) c.getSharedPreferences("ysella_alarms", 0).edit().putString(id, "$ts|$rep|$text").apply()
     }
 
     fun cancel(c: Context, id: String) {
         c.getSystemService(AlarmManager::class.java).cancel(pi(c, id, "", 0, 0))
-        c.getSharedPreferences("mira_alarms", 0).edit().remove(id).apply()
+        c.getSharedPreferences("ysella_alarms", 0).edit().remove(id).apply()
     }
 
     fun cancelAll(c: Context) {
-        val sp = c.getSharedPreferences("mira_alarms", 0)
+        val sp = c.getSharedPreferences("ysella_alarms", 0)
         for (id in sp.all.keys.toList()) cancel(c, id)
     }
 

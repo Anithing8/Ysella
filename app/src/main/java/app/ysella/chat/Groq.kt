@@ -17,7 +17,7 @@ class Groq(c: Context, private val web: WebView) {
         const val DEFAULT_MODEL = "llama-3.3-70b-versatile"
         const val FALLBACK = "llama-3.1-8b-instant"
     }
-    private val prefs = c.getSharedPreferences("mira", 0)
+    private val prefs = c.getSharedPreferences("ysella", 0)
     private val ex = Executors.newCachedThreadPool()
 
     var key: String

@@ -8,7 +8,7 @@ import java.util.Locale
 
 /** Daily Gemini token counters (real numbers from the API's usageMetadata). kind "t" = chat text, "v" = voice audio. */
 object Usage {
-    private fun sp(c: Context) = c.getSharedPreferences("mira_usage", 0)
+    private fun sp(c: Context) = c.getSharedPreferences("ysella_usage", 0)
     private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     @Synchronized fun add(c: Context, kind: String, tin: Int, tout: Int) {
