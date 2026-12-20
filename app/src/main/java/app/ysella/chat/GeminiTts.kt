@@ -18,7 +18,7 @@ class GeminiTts(private val a: MainActivity, private val web: WebView) {
     @Volatile private var gen = 0
     @Volatile private var track: AudioTrack? = null
 
-    private fun js(code: String) { web.post { web.evaluateJavascript(code, null) } }
+    private fun js(code: String) { JsBus.send(web, code) }
 
     fun stop() {
         gen++

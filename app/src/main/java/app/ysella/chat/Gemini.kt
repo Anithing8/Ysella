@@ -33,7 +33,7 @@ class Gemini(c: Context, private val web: WebView) {
 
     fun hint(): String = key.let { if (it.isEmpty()) "" else "••••" + it.takeLast(4) }
 
-    private fun js(code: String) { web.post { web.evaluateJavascript(code, null) } }
+    private fun js(code: String) { JsBus.send(web, code) }
     private fun fail(q: String, msg: String) {
         js("window.onAiErr&&onAiErr($q,${JSONObject.quote(msg)})")
         js("onTok($q,'',true,true)")

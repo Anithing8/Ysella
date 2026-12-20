@@ -265,6 +265,35 @@ button.as-chip svg{width:18px;height:18px;color:var(--mut)}
 .mi span{flex:1}
 .mi:active{background:var(--sf2)}
 .mi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.bgs{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;overflow:hidden;background:var(--bg)}
+.bgs::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--bgdim,.28)}
+html.bg{background:var(--bg)}
+html.bg body{background:transparent}
+html.bg #bgs{display:block}
+html.bg #app{position:relative;z-index:1}
+html.bg .top,html.bg .comp{background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html.bg .comp{background:color-mix(in srgb,var(--sf) 80%,transparent)}
+html.bg .b{background:color-mix(in srgb,var(--sf) 88%,transparent)}
+html.bg .me .b{background:var(--ac)}
+html.bg .off{background:color-mix(in srgb,var(--sf2) 85%,transparent)}
+html.bg-as #bgs-as{display:block;position:absolute;border-radius:inherit}
+html.bg-as .as-sheet{overflow:hidden;position:relative}
+html.bg-as .as-sheet>:not(.bgs){position:relative;z-index:1}
+html.bg-as .as-chip,html.bg-as .as-pill,html.bg-as .as-rb:not(.as-x),html.bg-as .as-mic{background:color-mix(in srgb,var(--sf2) 78%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html.bg-as .as-main h2,html.bg-as #vs{text-shadow:0 1px 14px color-mix(in srgb,var(--bg) 80%,transparent)}
+.bgg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.bgc{min-height:44px;border:1px solid var(--ln);border-radius:12px;font-size:.875rem;background:var(--sf);color:var(--ink)}
+.bgc[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.bgs{opacity:.9}}
+.wst{margin-top:12px;border:1px solid var(--ln);border-radius:16px;padding:12px 14px;background:var(--sf)}
+.wst .wt{font-weight:600}
+.wst .wt small{font-weight:400;color:var(--mut);margin-left:6px}
+.wrow{display:flex;align-items:center;gap:10px;min-height:34px;font-size:.875rem}
+.wd{width:9px;height:9px;border-radius:50%;flex:none;background:var(--bad)}
+.wd.ok{background:var(--ok)}
+.wfix{margin-left:auto;color:var(--ac);font-weight:600;min-height:34px;padding:0 4px}
+.wst .wh{color:var(--mut);font-size:.8125rem;margin-top:6px;overflow-wrap:anywhere}
+html.native #app{display:none!important}
 .src{font-size:.6875rem;color:var(--mut);margin:4px 2px 0;letter-spacing:.02em}
 .vh{padding:10px 2px;border-bottom:1px solid var(--ln)}.vh small{display:block;font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}.vh p{margin:0;white-space:pre-wrap}
 .av{overflow:hidden;padding:0}.av img{width:100%;height:100%;display:block;border-radius:50%}
@@ -293,7 +322,7 @@ if(document.readyState==='complete')go();else addEventListener('load',go);
 setTimeout(done,4500)})();
 </script>
 <div id="assist" hidden>
-<div class="as-sheet" role="dialog" aria-label="Ysella voice">
+<div class="as-sheet" role="dialog" aria-label="Ysella voice"><div id="bgs-as" class="bgs" aria-hidden="true"></div>
 <div class="as-top"><span class="as-handle"></span><button id="as-exp" type="button" aria-label="Open Ysella"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>
 <div class="as-tools"><button id="as-out" class="as-pill" type="button" aria-label="Sound output"><svg id="as-out-i" viewBox="0 0 24 24"></svg><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button id="as-set" class="as-pill as-sm" type="button" aria-label="Voice settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 <div class="as-main"><img class="as-logo" src="logo.png" alt=""><h2 id="as-h"></h2><p id="as-t"></p></div>
@@ -305,6 +334,7 @@ setTimeout(done,4500)})();
 <div id="as-pop" hidden><div class="pscrim"></div><div class="psheet" role="dialog"><div class="phead"><button class="pclose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="ptitle"></div></div><div class="pbody"></div></div></div>
 <div id="as-mscrim" hidden></div><div id="as-menu" hidden></div>
 </div>
+<div id="bgs" class="bgs" aria-hidden="true"></div>
 <div id="app">
 <header class="top">
 <div class="av" aria-hidden="true"><img src="logo.png" alt=""></div>
@@ -324,6 +354,7 @@ setTimeout(done,4500)})();
 </div>
 <div id="page" role="dialog" aria-modal="true" aria-label="Ysella"></div>
 <div id="scrim"></div><div id="act" role="dialog" aria-label="Message actions"></div><div id="toast" role="status" aria-live="polite"></div>
+<script src="bg.js"></script>
 <script>
 
 
@@ -332,7 +363,7 @@ let S={name:'',facts:[],tasks:[],chat:[],last:0,theme:'',summary:'',raw:[],style
 const VER=(()=>{try{return Android.appVersion()||'1.1'}catch(e){return '1.1'}})();
 const ASSIST=/[?&]assist=1/.test(location.search);
 let wiped=false,_nt=0;
-try{let r=localStorage.getItem('ysella.v1');if(!r&&window.Android&&Android.loadState)r=Android.loadState()||null;if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+try{let r=localStorage.getItem('ysella.v1');if(window.Android&&Android.loadState&&((Android.nativeFull&&Android.nativeFull())||(Android.takeNativeDirty&&Android.takeNativeDirty()))){const m=Android.loadState();if(m)r=m}else if(!r&&window.Android&&Android.loadState)r=Android.loadState()||null;if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 /* chats saved by earlier builds used another tag for the assistant's side */
 if(Array.isArray(S.chat))S.chat.forEach(c=>{if(c.who!=='me')c.who='ai'});
 if(!Array.isArray(S.styles)||!S.styles.length)S.styles=[S.style||'warm'];
@@ -341,8 +372,9 @@ S.accent=({violet:'',indigo:'',plum:'',blue:'',teal:'forest',amber:'ochre',rose:
 S.notes=(Array.isArray(S.notes)?S.notes:[]).filter(n=>n&&Date.now()-n.ts<48*36e5).slice(-8);
 S.facts=[...new Set((S.facts||[]).map(f=>/^(likes|dislikes) /.test(f)?f.split(/[.!?;,]|\s+(?:what|how|do you|and you|and what|why|but|because|also)\b/i)[0].trim():f).filter(f=>f&&f.length>6))];
 /* The assistant sheet only writes back what a voice command can change, so the open chat is never overwritten. */
-function assistSave(){try{const cur=JSON.parse(localStorage.getItem('ysella.v1')||'{}');['tasks','facts','notes','pad','vhist'].forEach(k=>{cur[k]=S[k]});['rate','len','voiceEngine','nvoice','pvoice','ptt','btAsked'].forEach(k=>{if(S[k]===undefined)delete cur[k];else cur[k]=S[k]});const j=JSON.stringify(cur);localStorage.setItem('ysella.v1',j);if(window.Android&&Android.saveState)Android.saveState(j)}catch(e){}}
-window.onShown=()=>{if(ASSIST)return;try{const n=JSON.parse(localStorage.getItem('ysella.v1')||'{}');['tasks','facts','notes','pad','vhist'].forEach(k=>{if(Array.isArray(n[k]))S[k]=n[k]});['rate','len','voiceEngine','nvoice','pvoice','ptt'].forEach(k=>{if(n[k]!==undefined)S[k]=n[k]});tkBadge()}catch(e){}};
+function assistSave(){try{const cur=JSON.parse(localStorage.getItem('ysella.v1')||'{}');['tasks','facts','notes','pad','vhist'].forEach(k=>{cur[k]=S[k]});['rate','len','voiceEngine','nvoice','pvoice','ptt','btAsked','bg','bgCalm','bgChat','bgVoice'].forEach(k=>{if(S[k]===undefined)delete cur[k];else cur[k]=S[k]});const j=JSON.stringify(cur);localStorage.setItem('ysella.v1',j);if(window.Android&&Android.saveState)Android.saveState(j)}catch(e){}}
+window.onShown=()=>{if(ASSIST)return;try{const n=JSON.parse(localStorage.getItem('ysella.v1')||'{}');['tasks','facts','notes','pad','vhist'].forEach(k=>{if(Array.isArray(n[k]))S[k]=n[k]});['rate','len','voiceEngine','nvoice','pvoice','ptt','bg','bgCalm','bgChat','bgVoice'].forEach(k=>{if(n[k]!==undefined)S[k]=n[k]});try{bgSync()}catch(e){}['chat','raw'].forEach(k=>{if(Array.isArray(n[k]))S[k]=n[k]});if(typeof n.summary==='string')S.summary=n.summary;
+    if(NATIVE){const lr=[...log.querySelectorAll('.row[data-ts]')].pop(),ls=S.chat[S.chat.length-1];if((ls?+ls.ts:0)!==(lr?+lr.dataset.ts:0)){log.textContent='';lastRow=null;lastDay='';S.chat.forEach(c=>add(c.who,c.text,c.ts,false));if(!S.chat.length)renderEmpty()}};tkBadge()}catch(e){}};
 const save=()=>{if(wiped)return;if(ASSIST){assistSave();return}try{tkBadge()}catch(e){}try{localStorage.setItem('ysella.v1',JSON.stringify(S))}catch(e){}
   if(window.Android&&Android.saveState){clearTimeout(_nt);_nt=setTimeout(()=>{try{Android.saveState(JSON.stringify(S))}catch(e){}},500)}};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -395,7 +427,7 @@ const log=$('#log');
 if(S.theme)document.documentElement.dataset.theme=S.theme;
 function isDark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches}
 function bars(){if(ASSIST)return;try{if(window.Android&&Android.bars){const c=getComputedStyle(document.documentElement);const sp=window.__splash,bg=sp?'#111110':c.getPropertyValue('--bg').trim();Android.bars(bg,bg,sp?false:!isDark())}}catch(e){}}
-try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',bars)}catch(e){}
+try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{bars();try{bgSync()}catch(e){}})}catch(e){}
 
 function hour(){const h=new Date().getHours();return h<5?'night':h<12?'morning':h<18?'afternoon':'evening'}
 function fmt(ts){return new Date(ts).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}
@@ -905,7 +937,7 @@ function applyLook(){
   const r=document.documentElement;
   if(S.theme)r.dataset.theme=S.theme;else delete r.dataset.theme;
   if(S.accent)r.dataset.accent=S.accent;else delete r.dataset.accent;
-  r.style.setProperty('--fs',S.fs||1);bars();
+  r.style.setProperty('--fs',S.fs||1);bars();try{bgSync()}catch(e){}
 }
 const themeLabel=()=>S.theme==='dark'?'Dark':S.theme==='light'?'Light':'System';
 function tkBadge(){const n=S.tasks.filter(t=>!t.done).length,e=$('#tkb');if(e)e.textContent=n?(n>9?'9+':String(n)):''}
@@ -1019,6 +1051,26 @@ function setWake(on,word){
   refresh();
 }
 window.onWakeMic=()=>{try{Android.setWake(true,(JSON.parse(Android.wakeStatus()).word)||'ysella')}catch(e){}refresh()};
+function wakeStatusCard(wk){
+  const box=mk('div','wst');
+  const ago=t=>{if(!t)return '';const s=Math.max(0,Math.round((Date.now()-t)/1000));return s<5?'just now':s<60?s+' s ago':Math.round(s/60)+' min ago'};
+  const draw=()=>{
+    let d=wk;try{d=JSON.parse(Android.wakeStatus())}catch(e){}
+    box.textContent='';
+    const t=mk('div','wt',d.state||'Not started');if(d.stateAt)t.append(mk('small','',ago(d.stateAt)));box.append(t);
+    const row=(ok,txt,fn,label)=>{const r=mk('div','wrow');r.append(mk('span','wd'+(ok?' ok':'')),mk('span','',txt));if(!ok&&fn){const x=mk('button','wfix',label);x.type='button';x.onclick=fn;r.append(x)}box.append(r)};
+    row(d.mic,'Microphone allowed');
+    row(d.overlay,'Can open over other apps',()=>{try{Android.openOverlaySettings()}catch(e){}},'Allow');
+    row(d.battery,'Allowed to run in the background',()=>{try{Android.openBatterySettings()}catch(e){}},'Allow');
+    box.append(mk('div','wh',d.ondevice?'Speech engine: on this phone. Audio stays here.':'Speech engine: your phone’s speech service. Audio may be sent to its provider. Install the offline English pack in the Google app to keep it on the phone.'));
+    const hs=Array.isArray(d.heard)?d.heard:[];
+    box.append(mk('div','wh',hs.length?'Heard lately: '+hs.map(x=>'“'+x+'”').join(', '):'Say something and it will show here, so you can see what she hears.'));
+    if(hs.length){const c=mk('button','wfix','Clear');c.type='button';c.style.marginLeft='0';c.onclick=()=>{try{Android.clearWakeHeard()}catch(e){}draw()};box.append(c)}
+  };
+  draw();
+  const iv=setInterval(()=>{if(!document.body.contains(box)){clearInterval(iv);return}draw()},1500);
+  return box;
+}
 function speechLangs(phone){
   return [['','Phone language ('+phone+')'],['en-IN','English (India)'],['en-US','English (US)'],['en-GB','English (UK)'],['en-AU','English (Australia)'],['en-CA','English (Canada)'],
     ['hi-IN','Hindi'],['bn-IN','Bengali'],['ta-IN','Tamil'],['te-IN','Telugu'],['mr-IN','Marathi'],['gu-IN','Gujarati'],['kn-IN','Kannada'],['ml-IN','Malayalam'],['pa-IN','Punjabi'],['ur-PK','Urdu'],
@@ -1057,7 +1109,7 @@ function pgListen(b){
   b.append(sec('Language',mk('p','cap','Pick the accent or language you speak. It helps with names and short commands.'),...LANGS.map(([k,n])=>choice(n,'',sp.lang===k,()=>{try{Android.setSpeechLang(k)}catch(e){}refresh()}))));
   const ws=sec('Wake word');
   const w=inp('text','ysella',wk.word||'ysella');
-  ws.append(tog('Say “'+((wk.word||'ysella').replace(/^./,c=>c.toUpperCase()))+'” to start','Listens while the phone is on and unlocked, using only the speech engine on the phone.',wk.on,v=>setWake(v,w.value.trim().toLowerCase())));
+  ws.append(tog('Say “'+((wk.word||'ysella').replace(/^./,c=>c.toUpperCase()))+'” to start','Listens while the phone is on and unlocked.',wk.on,v=>setWake(v,w.value.trim().toLowerCase())));
   ws.append(fld('Wake word',w));
   w.onchange=()=>{if(wk.on)setWake(true,w.value.trim().toLowerCase())};
   ws.append(note2('If she does not react, type the word the way it sounds when you say it, for example “isela”.'));
@@ -1070,7 +1122,8 @@ function pgListen(b){
     ws.append(tmsg,go);
     if(vars.length){const rs=btn('Reset training','ghost blk',()=>{try{Android.setWakeVariants('[]')}catch(e){}refresh()});rs.style.marginTop='4px';ws.append(rs)}
   }
-  if(!wk.supported)ws.append(msgBox('The wake word needs Android 13 or newer with the offline speech pack installed (phone Settings > Languages > Speech).','bad'));
+  if(!wk.supported)ws.append(msgBox('This phone has no speech recognition service, so the wake word cannot work.','bad'));
+  if(wk.supported&&wk.on)ws.append(wakeStatusCard(wk));
   else if(wk.on&&!wk.overlay){
     ws.append(msgBox('Allow “Display over other apps” so Ysella can open when you say her name. Without it, you get a notification to tap.','bad'));
     const x=btn('Allow display over other apps','sec blk',()=>{try{Android.openOverlaySettings()}catch(e){}});x.style.marginTop='10px';ws.append(x);
@@ -1450,6 +1503,70 @@ function pgNotif(b){
 }
 const pad2=n=>String(n).padStart(2,'0');
 
+/* ---------- native chat screen: the page keeps thinking, Android draws the chat ---------- */
+const NATIVE=/[?&]native=1/.test(location.search);
+function nativeInit(){
+  if(!NATIVE||!window.Android||!Android.nLog)return;
+  document.documentElement.classList.add('native');
+  const L=document.getElementById('log'),ST=document.getElementById('st'),PG=document.getElementById('page');
+  const btns=r=>[...r.querySelectorAll('button')].filter(x=>!x.hidden);
+  const pal=()=>{const c=getComputedStyle(document.documentElement),g=n=>c.getPropertyValue(n).trim();return{bg:g('--bg'),sf:g('--sf'),ink:g('--ink'),mut:g('--mut'),ln:g('--ln'),ac:g('--ac'),acink:g('--acink'),fs:parseFloat(g('--fs'))||1}};
+  const txt=(r,s)=>{const e=r.querySelector(s);return e?e.textContent:''};
+  const rows=()=>[...L.children].map(r=>{
+    if(r.id==='empty')return{k:'empty',t:txt(r,'h2'),p:txt(r,'p'),b:btns(r).map(x=>x.textContent)};
+    if(r.classList.contains('ts'))return{k:'ts',t:r.textContent};
+    if(r.classList.contains('card'))return{k:'card',t:[...r.querySelectorAll('p')].map(x=>x.textContent).filter(Boolean).join('\n'),b:btns(r).map(x=>x.textContent)};
+    if(r.classList.contains('row')){const b=r.querySelector('.b'),typing=!!(b&&b.querySelector('.dots'));
+      return{k:'msg',me:r.classList.contains('me'),cont:r.classList.contains('cont'),typing,t:b&&!typing?b.textContent:'',src:txt(r,'.src')}}
+    return{k:'x'}});
+  let q=0;
+  const push=()=>{q=0;try{Android.nLog(JSON.stringify({rows:rows(),st:ST?ST.textContent:'',pal:pal()}))}catch(e){}};
+  const sched=()=>{if(!q)q=setTimeout(push,30)};
+  const mo=new MutationObserver(sched);
+  mo.observe(L,{childList:true,subtree:true,characterData:true});
+  if(ST)mo.observe(ST,{childList:true,subtree:true,characterData:true});
+  new MutationObserver(sched).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-accent','style','class']});
+  if(PG){let was=false;new MutationObserver(()=>{const on=PG.classList.contains('on');if(on!==was){was=on;try{Android.nPage(on)}catch(e){}if(!on)sched()}}).observe(PG,{attributes:true,attributeFilter:['class']})}
+  window.nativeSend=t=>{send(String(t))};
+  window.nativeTap=(i,j)=>{const r=L.children[i];if(!r)return;const b=btns(r)[j];if(b)b.click()};
+  setTimeout(push,300);setTimeout(push,1500);
+}
+
+/* ---------- animated background ---------- */
+const BG_NAMES=[['','Off'],['petals','Petals'],['garden','Meadow'],['vine','Ivy'],['rain','Rain'],['pond','Pond'],['canopy','Canopy'],['snow','Snow']];
+const bgScene=()=>S.bg===undefined?'petals':S.bg;
+let bgHost=null,bgSaver=false;
+function bgWanted(){
+  if(!window.YBG||bgSaver||!bgScene())return false;
+  return ASSIST?S.bgVoice!==false:S.bgChat!==false;
+}
+function bgSync(){
+  if(!window.YBG)return;
+  const want=bgWanted(),r=document.documentElement;
+  r.classList.toggle(ASSIST?'bg-as':'bg',want);
+  if(!bgHost){bgHost=document.getElementById(ASSIST?'bgs-as':'bgs');if(bgHost)YBG.mount(bgHost)}
+  const calm=S.bgCalm===undefined?1:S.bgCalm;
+  r.style.setProperty('--bgdim',[0,.28,.5][calm]||.28);
+  YBG.set(bgScene()||'petals');YBG.dark(isDark());
+  const page=document.getElementById('page');
+  YBG.run(want&&!(page&&page.classList.contains('on')));
+}
+function bgPower(){try{bgSaver=!!(window.Android&&Android.powerSave&&Android.powerSave())}catch(e){}bgSync()}
+function bgInit(){
+  bgSync();bgPower();setInterval(bgPower,45000);
+  const page=document.getElementById('page');
+  if(page&&window.MutationObserver)new MutationObserver(bgSync).observe(page,{attributes:true,attributeFilter:['class']});
+}
+function pgBg(b){
+  const g=mk('div','bgg');
+  BG_NAMES.forEach(([v,n])=>{const c=mk('button','bgc',n);c.type='button';c.setAttribute('aria-pressed',bgScene()===v);c.onclick=()=>{S.bg=v;save();bgSync();refresh();toast(v?'Applied. Go back to the chat to see it.':'Background off')};g.append(c)});
+  b.append(sec('Background',g,
+    seg([[0,'Vivid'],[1,'Balanced'],[2,'Calm']],S.bgCalm===undefined?1:S.bgCalm,v=>{S.bgCalm=v;save();bgSync();refresh()}),
+    tog('Show in chat','Behind the messages',S.bgChat!==false,v=>{S.bgChat=v;save();bgSync()}),
+    tog('Show in voice sheet','Behind the voice assistant',S.bgVoice!==false,v=>{S.bgVoice=v;save();bgSync()}),
+    mk('p','lead','Calm softens the picture so text stays easy to read. Animations pause on Battery saver.')));
+}
+
 /* ---------- appearance ---------- */
 function pgLook(b){
   b.append(sec('Theme',seg([['','System'],['light','Light'],['dark','Dark']],S.theme||'',v=>{S.theme=v;save();applyLook();refresh()})));
@@ -1460,6 +1577,9 @@ function pgLook(b){
   });
   b.append(sec('Accent',w));
   b.append(sec('Text size',seg([[.92,'Small'],[1,'Normal'],[1.15,'Large'],[1.3,'Huge']],S.fs||1,v=>{S.fs=v;save();applyLook();refresh()})));
+  pgBg(b);
+  if(window.Android&&Android.setNativeFull)b.append(sec('App mode',tog('Fully native (alpha)','The whole app drawn by Android. Only the voice sheet still uses the web page.',!!Android.nativeFull(),v=>{try{Android.setNativeFull(v)}catch(e){}toast('Restarting…');setTimeout(()=>{try{Android.relaunch()}catch(e){}},400)})));
+  if(window.Android&&Android.nativeChat)b.append(sec('Chat screen',tog('Native chat (beta)','Drawn by Android instead of the web page. Replies, memory and reminders work the same.',!!Android.nativeChat(),v=>{try{Android.setNativeChat(v)}catch(e){}toast('Restarting…');setTimeout(()=>{try{Android.relaunch()}catch(e){}},400)})));
   b.append(sec('Feedback',tog('Haptics','A light tap on buttons',S.haptics!==false,v=>{S.haptics=v;save()})));
 }
 
@@ -2037,6 +2157,8 @@ async function start(){
   S.onboarded=true;S.last=Date.now();save();
   setTimeout(()=>topUpBank(false),15000);
 }
+try{bgInit()}catch(e){console.error(e)}
+try{nativeInit()}catch(e){console.error(e)}
 start();
 
 </script>

@@ -23,7 +23,7 @@ class Voice(private val a: MainActivity, private val web: WebView) {
     private var rate = 1f
     private var rec: SpeechRecognizer? = null
 
-    private fun js(code: String) { web.post { web.evaluateJavascript(code, null) } }
+    private fun js(code: String) { JsBus.send(web, code) }
     private fun done() = js("window.onSpeakDone&&onSpeakDone()")
 
     init {

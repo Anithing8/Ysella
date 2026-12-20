@@ -81,7 +81,7 @@ open class MainActivity : Activity() {
         if (!isAssist() && prefs.getBoolean("wake", false)) WakeService.start(this)
     }
 
-    fun js(code: String) { web.post { web.evaluateJavascript(code, null) } }
+    fun js(code: String) { JsBus.send(web, code) }
 
     fun applySecure(on: Boolean) {
         if (on) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
@@ -107,6 +107,8 @@ open class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         WakeService.hold(true)
+        // bring the wake word back if Android stopped it while the app was away
+        if (!isAssist() && prefs.getBoolean("wake", false)) WakeService.start(this)
         js("window.onShown&&onShown()")
         if (skipLock) { skipLock = false; return }
         if (prefs.getBoolean("lock", false) && lastPause > 0 && web.visibility == View.VISIBLE &&
@@ -339,6 +341,11 @@ class Bridge(private val a: MainActivity) {
         .put("phone", java.util.Locale.getDefault().toLanguageTag()).toString()
     @JavascriptInterface fun wakeStatus(): String = JSONObject()
         .put("supported", WakeService.supported(a))
+        .put("ondevice", WakeService.onDevice(a))
+        .put("battery", try { a.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(a.packageName) } catch (_: Throwable) { true })
+        .put("state", a.prefs.getString("wake_state", "") ?: "")
+        .put("stateAt", a.prefs.getLong("wake_state_at", 0L))
+        .put("heard", try { org.json.JSONArray(a.prefs.getString("wake_heard", "[]")) } catch (_: Throwable) { org.json.JSONArray() })
         .put("mic", a.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
         .put("overlay", android.provider.Settings.canDrawOverlays(a))
         .put("on", a.prefs.getBoolean("wake", false))
@@ -354,6 +361,14 @@ class Bridge(private val a: MainActivity) {
         WakeService.start(a)
         return "ok"
     }
+    @JavascriptInterface fun openBatterySettings() {
+        a.runOnUiThread {
+            try { a.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Throwable) {
+                try { a.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.packageName))) } catch (_: Throwable) {}
+            }
+        }
+    }
+    @JavascriptInterface fun clearWakeHeard() { a.prefs.edit().remove("wake_heard").apply() }
     @JavascriptInterface fun openOverlaySettings() {
         a.runOnUiThread {
             try {
@@ -365,6 +380,26 @@ class Bridge(private val a: MainActivity) {
         a.runOnUiThread { a.startActivity(Intent(a, AbilitiesActivity::class.java).putExtra("dark", dark)) }
     }
     @JavascriptInterface fun appVersion(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "" } catch (_: Throwable) { "" }
+    // --- native chat screen (stage 3) ---
+    @JavascriptInterface fun nLog(json: String) { (a as? ChatActivity)?.onLog(json) }
+    @JavascriptInterface fun nPage(open: Boolean) { (a as? ChatActivity)?.onPage(open) }
+    @JavascriptInterface fun nativeFull(): Boolean = a.prefs.getBoolean("native_full", false)
+    @JavascriptInterface fun setNativeFull(on: Boolean) { a.prefs.edit().putBoolean("native_full", on).apply() }
+    /** True once after the native app changed the saved data, so the page loads that data instead of its own copy. */
+    @JavascriptInterface fun takeNativeDirty(): Boolean {
+        val d = a.prefs.getBoolean("native_dirty", false)
+        if (d) a.prefs.edit().putBoolean("native_dirty", false).apply()
+        return d
+    }
+    @JavascriptInterface fun nativeChat(): Boolean = a.prefs.getBoolean("native_chat", false)
+    @JavascriptInterface fun setNativeChat(on: Boolean) { a.prefs.edit().putBoolean("native_chat", on).apply() }
+    @JavascriptInterface fun relaunch() {
+        a.runOnUiThread {
+            a.startActivity(Intent(a, LaunchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            a.finish()
+        }
+    }
+    @JavascriptInterface fun powerSave(): Boolean = try { a.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true } catch (_: Throwable) { false }
     // --- voice sheet: audio output, push to talk, wake word training ---
     @JavascriptInterface fun audioOutputs(): String = try { AudioOut.list(a) } catch (_: Throwable) { "{\"items\":[{\"id\":-1,\"name\":\"Speaker\",\"bt\":false}],\"cur\":-1}" }
     @JavascriptInterface fun setAudioOutput(id: Int): Boolean = AudioOut.set(a, id)

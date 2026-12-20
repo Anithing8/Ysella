@@ -27,7 +27,7 @@ class Groq(c: Context, private val web: WebView) {
         get() = prefs.getString("qmodel", DEFAULT_MODEL) ?: DEFAULT_MODEL
         set(v) { prefs.edit().putString("qmodel", v.trim()).apply() }
 
-    private fun js(code: String) { web.post { web.evaluateJavascript(code, null) } }
+    private fun js(code: String) { JsBus.send(web, code) }
     private fun fail(q: String, msg: String) {
         js("window.onAiErr&&onAiErr($q,${JSONObject.quote(msg)})")
         js("onTok($q,'',true,true)")

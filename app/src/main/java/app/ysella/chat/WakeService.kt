@@ -43,8 +43,26 @@ class WakeService : Service() {
         @Volatile private var held = false
         @Volatile private var triggered = false
 
+        /** The offline recogniser (Android 13+, with the offline speech pack installed). Audio never leaves the phone. */
+        fun onDevice(c: Context): Boolean =
+            Build.VERSION.SDK_INT >= 33 && try { SpeechRecognizer.isOnDeviceRecognitionAvailable(c) } catch (_: Throwable) { false }
+
+        /** Works with the offline recogniser, or else with the phone's normal speech service. */
         fun supported(c: Context): Boolean =
-            Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(c)
+            onDevice(c) || try { SpeechRecognizer.isRecognitionAvailable(c) } catch (_: Throwable) { false }
+
+        /** What the service is doing and what it last heard, so the settings page can show why it is quiet. */
+        fun log(c: Context, state: String, heard: String? = null) {
+            val p = c.getSharedPreferences("ysella", 0)
+            val e = p.edit().putString("wake_state", state).putLong("wake_state_at", System.currentTimeMillis())
+            if (heard != null && heard.isNotBlank()) {
+                val arr = try { org.json.JSONArray(p.getString("wake_heard", "[]")) } catch (_: Throwable) { org.json.JSONArray() }
+                val out = org.json.JSONArray().put(heard.take(80))
+                for (i in 0 until minOf(arr.length(), 5)) out.put(arr.optString(i))
+                e.putString("wake_heard", out.toString())
+            }
+            e.apply()
+        }
 
         fun start(c: Context) {
             if (!supported(c)) return
@@ -109,7 +127,7 @@ class WakeService : Service() {
 
     private fun ongoing(): Notification {
         val stop = PendingIntent.getService(this, 1, Intent(this, WakeService::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)
-        val open = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(this, 2, Intent(this, LaunchActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat)
             .setContentTitle("Listening for “" + word.replaceFirstChar { it.uppercase() } + "”")
             .setContentText("Say her name to start. Audio stays on this phone.")
@@ -128,6 +146,8 @@ class WakeService : Service() {
         try {
             startForeground(ONGOING_ID, ongoing(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         } catch (_: Throwable) { stopSelf(); return START_NOT_STICKY }
+        log(this, "Starting")
+        handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 10_000)
         poke()
         return START_NOT_STICKY
     }
@@ -142,12 +162,26 @@ class WakeService : Service() {
 
     private fun evaluate() {
         val wanted = !held && !triggered && interactive()
-        if (!wanted) { stopRec(); return }
+        if (!wanted) {
+            stopRec()
+            log(this, when { held -> "Paused: Ysella is open"; triggered -> "Paused: opening the voice sheet"; else -> "Paused: screen is off or locked" })
+            return
+        }
         if (rec == null) listen()
+    }
+
+    private var beat = 0L
+    private val watchdog = object : Runnable {
+        override fun run() {
+            // some speech engines go quiet without any error. If nothing has happened for a while, start fresh.
+            if (rec != null && System.currentTimeMillis() - beat > 25_000) { log(this@WakeService, "Restarted: speech engine stopped answering"); again(200) }
+            handler.postDelayed(this, 10_000)
+        }
     }
 
     private fun stopRec() {
         handler.removeCallbacksAndMessages(null)
+        handler.postDelayed(watchdog, 10_000)
         try { rec?.cancel() } catch (_: Throwable) {}
         try { rec?.destroy() } catch (_: Throwable) {}
         rec = null
@@ -161,24 +195,31 @@ class WakeService : Service() {
 
     private fun listen() {
         try {
-            val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+            val offline = onDevice(this)
+            val r = if (offline) SpeechRecognizer.createOnDeviceSpeechRecognizer(this) else SpeechRecognizer.createSpeechRecognizer(this)
             rec = r
+            beat = System.currentTimeMillis()
             r.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(p: Bundle?) { failures = 0 }
-                override fun onBeginningOfSpeech() {}
-                override fun onRmsChanged(v: Float) {}
+                override fun onReadyForSpeech(p: Bundle?) {
+                    failures = 0; beat = System.currentTimeMillis()
+                    log(this@WakeService, if (offline) "Listening (on this phone)" else "Listening (phone speech service)")
+                }
+                override fun onBeginningOfSpeech() { beat = System.currentTimeMillis() }
+                override fun onRmsChanged(v: Float) { beat = System.currentTimeMillis() }
                 override fun onBufferReceived(b: ByteArray?) {}
-                override fun onEndOfSpeech() {}
+                override fun onEndOfSpeech() { beat = System.currentTimeMillis() }
                 override fun onError(e: Int) {
+                    beat = System.currentTimeMillis()
                     // 6 and 7 only mean nobody spoke, which is normal. Anything else backs off so the battery is not wasted.
                     if (e == 6 || e == 7) { again(300); return }
+                    log(this@WakeService, "Speech engine error " + e + (if (e == 9) " (microphone permission)" else if (e == 2 || e == 1) " (network)" else if (e == 5) " (client)" else ""))
                     if (e == 8) { again(700); return }   // engine busy for a moment
                     failures++
                     // never switch the wake word off on its own: slow down and keep trying
                     again(if (failures > 8) 30_000L else minOf(10_000L, 800L * failures))
                 }
-                override fun onResults(b: Bundle?) { if (!matchWake(b)) again(250) }
-                override fun onPartialResults(b: Bundle?) { matchWake(b) }
+                override fun onResults(b: Bundle?) { beat = System.currentTimeMillis(); if (!matchWake(b, true)) again(250) }
+                override fun onPartialResults(b: Bundle?) { beat = System.currentTimeMillis(); matchWake(b, false) }
                 override fun onEvent(t: Int, p: Bundle?) {}
             })
             val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -195,10 +236,15 @@ class WakeService : Service() {
         }
     }
 
-    private fun matchWake(b: Bundle?): Boolean {
+    private fun matchWake(b: Bundle?, isFinal: Boolean): Boolean {
         val all = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return false
+        if (all.isEmpty()) return false
         val v = variants(this)
-        if (all.none { heard(it, word, v) }) return false
+        if (all.none { heard(it, word, v) }) {
+            if (isFinal) log(this, "Heard, but not her name", all[0])
+            return false
+        }
+        log(this, "Heard her name", all[0])
         trigger()
         return true
     }
@@ -207,7 +253,7 @@ class WakeService : Service() {
         triggered = true
         stopRec()
         val i = Intent(this, AssistActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wake", true)
-        try { startActivity(i) } catch (_: Throwable) {}
+        try { startActivity(i) } catch (_: Throwable) { log(this, "Heard her name, but Android blocked opening the sheet. Allow “Display over other apps”") }
         // Android may block opening a screen from the background. A tap on this notification opens the same screen.
         val pi = PendingIntent.getActivity(this, 3, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         getSystemService(NotificationManager::class.java).notify(ALERT_ID,
@@ -221,6 +267,8 @@ class WakeService : Service() {
     override fun onDestroy() {
         try { unregisterReceiver(screen) } catch (_: Throwable) {}
         stopRec()
+        handler.removeCallbacksAndMessages(null)
+        log(this, "Off")
         instance = null
         super.onDestroy()
     }

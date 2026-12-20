@@ -29,7 +29,7 @@ object Notifier {
             @Suppress("DEPRECATION")
             Notification.Builder(c).setPriority(if (channel == REMINDERS) Notification.PRIORITY_HIGH else Notification.PRIORITY_DEFAULT)
         }
-        val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(c, 0, Intent(c, LaunchActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(id, b.setSmallIcon(R.drawable.ic_stat).setContentTitle("Ysella").setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true).build())
     }

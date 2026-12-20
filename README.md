@@ -2,7 +2,7 @@
 
 A private AI companion for Android. One Kotlin activity with a WebView; the whole UI is `app/src/main/assets/index.html`, with a native bridge in `MainActivity.kt`.
 
-**Version 1.1**
+**Version 1.2**
 
 ## Brain
 Built-in model (Qwen2.5 0.5B or 1.5B, downloaded once), a model file you pick, Gemini or Groq. With no brain set, Ysella offers to download the starter model and answers your pending message when it is ready.
@@ -25,3 +25,13 @@ Each update moves one more piece from the WebView to Kotlin.
 - Wake word (`WakeService.kt`): Android 13+ with the offline speech pack. It listens only while the phone is unlocked, and only through the on-device recogniser.
 - Settings > Tools > Voice history keeps the voice sheet conversations on the phone.
 - Native layers so far: phone commands, contact matching, web lookups, the wake word service and the abilities screen.
+
+
+## Native chat (beta)
+Settings > Appearance > Native chat (beta) draws the chat screen with Android views. The page still runs underneath as the brain (replies, memory, reminders, web lookups) and paints the animated background. Settings and tasks open as the page's own screens on top. Turn it off the same way.
+
+## Fully native (alpha)
+Settings > Appearance > Fully native (alpha) restarts the app into `NativeActivity`. The saved data, the brain
+(routing, memory, reminders, web lookups, prompts, replies, summaries), every settings screen, the first-run
+screens and the animated background are Kotlin. The page is not loaded. Only the voice sheet still uses it.
+Turn the switch off in the same place to go back. Data is shared through `ysella_state`.

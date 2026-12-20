@@ -20,7 +20,7 @@ class Llm(private val c: Context, private val web: WebView) {
     val file: File get() = File(c.filesDir, "model.task")
     private val prefs = c.getSharedPreferences("ysella", 0)
 
-    private fun js(code: String) { web.post { web.evaluateJavascript(code, null) } }
+    private fun js(code: String) { JsBus.send(web, code) }
     fun report(s: String) { status = s; js("window.onLlmStatus&&onLlmStatus(${JSONObject.quote(s)})") }
 
     fun load() {
