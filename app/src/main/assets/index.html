@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Ysella</title>
 <script>if(/[?&]assist=1/.test(location.search))document.documentElement.className+=' assist'</script>
+<script>if(/[?&]native=1/.test(location.search))document.documentElement.classList.add("native")</script>
 <style id="splash-css">
 /* Opening: flat dark ground, the logo settles in, the wordmark tightens into place, a short rule draws under it. One sequence, no loops. */
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#111110;color:#efede7;transition:opacity .5s ease,visibility .5s}
@@ -293,7 +294,7 @@ html.bg-as .as-main h2,html.bg-as #vs{text-shadow:0 1px 14px color-mix(in srgb,v
 .wd.ok{background:var(--ok)}
 .wfix{margin-left:auto;color:var(--ac);font-weight:600;min-height:34px;padding:0 4px}
 .wst .wh{color:var(--mut);font-size:.8125rem;margin-top:6px;overflow-wrap:anywhere}
-html.native #app{display:none!important}
+html.native #app,html.native #splash{display:none!important}
 .src{font-size:.6875rem;color:var(--mut);margin:4px 2px 0;letter-spacing:.02em}
 .vh{padding:10px 2px;border-bottom:1px solid var(--ln)}.vh small{display:block;font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}.vh p{margin:0;white-space:pre-wrap}
 .av{overflow:hidden;padding:0}.av img{width:100%;height:100%;display:block;border-radius:50%}
@@ -372,8 +373,8 @@ S.accent=({violet:'',indigo:'',plum:'',blue:'',teal:'forest',amber:'ochre',rose:
 S.notes=(Array.isArray(S.notes)?S.notes:[]).filter(n=>n&&Date.now()-n.ts<48*36e5).slice(-8);
 S.facts=[...new Set((S.facts||[]).map(f=>/^(likes|dislikes) /.test(f)?f.split(/[.!?;,]|\s+(?:what|how|do you|and you|and what|why|but|because|also)\b/i)[0].trim():f).filter(f=>f&&f.length>6))];
 /* The assistant sheet only writes back what a voice command can change, so the open chat is never overwritten. */
-function assistSave(){try{const cur=JSON.parse(localStorage.getItem('ysella.v1')||'{}');['tasks','facts','notes','pad','vhist'].forEach(k=>{cur[k]=S[k]});['rate','len','voiceEngine','nvoice','pvoice','ptt','btAsked','bg','bgCalm','bgChat','bgVoice'].forEach(k=>{if(S[k]===undefined)delete cur[k];else cur[k]=S[k]});const j=JSON.stringify(cur);localStorage.setItem('ysella.v1',j);if(window.Android&&Android.saveState)Android.saveState(j)}catch(e){}}
-window.onShown=()=>{if(ASSIST)return;try{const n=JSON.parse(localStorage.getItem('ysella.v1')||'{}');['tasks','facts','notes','pad','vhist'].forEach(k=>{if(Array.isArray(n[k]))S[k]=n[k]});['rate','len','voiceEngine','nvoice','pvoice','ptt','bg','bgCalm','bgChat','bgVoice'].forEach(k=>{if(n[k]!==undefined)S[k]=n[k]});try{bgSync()}catch(e){}['chat','raw'].forEach(k=>{if(Array.isArray(n[k]))S[k]=n[k]});if(typeof n.summary==='string')S.summary=n.summary;
+function assistSave(){try{const cur=JSON.parse(localStorage.getItem('ysella.v1')||'{}');['tasks','facts','notes','pad','vhist'].forEach(k=>{cur[k]=S[k]});['rate','len','voiceEngine','nvoice','pvoice','ptt','btAsked','bg','bgCalm','bgChat','bgVoice','bgSaverStop'].forEach(k=>{if(S[k]===undefined)delete cur[k];else cur[k]=S[k]});const j=JSON.stringify(cur);localStorage.setItem('ysella.v1',j);if(window.Android&&Android.saveState)Android.saveState(j)}catch(e){}}
+window.onShown=()=>{if(ASSIST)return;try{const n=JSON.parse(localStorage.getItem('ysella.v1')||'{}');['tasks','facts','notes','pad','vhist'].forEach(k=>{if(Array.isArray(n[k]))S[k]=n[k]});['rate','len','voiceEngine','nvoice','pvoice','ptt','bg','bgCalm','bgChat','bgVoice','bgSaverStop'].forEach(k=>{if(n[k]!==undefined)S[k]=n[k]});try{bgSync()}catch(e){}['chat','raw'].forEach(k=>{if(Array.isArray(n[k]))S[k]=n[k]});if(typeof n.summary==='string')S.summary=n.summary;
     if(NATIVE){const lr=[...log.querySelectorAll('.row[data-ts]')].pop(),ls=S.chat[S.chat.length-1];if((ls?+ls.ts:0)!==(lr?+lr.dataset.ts:0)){log.textContent='';lastRow=null;lastDay='';S.chat.forEach(c=>add(c.who,c.text,c.ts,false));if(!S.chat.length)renderEmpty()}};tkBadge()}catch(e){}};
 const save=()=>{if(wiped)return;if(ASSIST){assistSave();return}try{tkBadge()}catch(e){}try{localStorage.setItem('ysella.v1',JSON.stringify(S))}catch(e){}
   if(window.Android&&Android.saveState){clearTimeout(_nt);_nt=setTimeout(()=>{try{Android.saveState(JSON.stringify(S))}catch(e){}},500)}};
@@ -1537,7 +1538,7 @@ const BG_NAMES=[['','Off'],['petals','Petals'],['garden','Meadow'],['vine','Ivy'
 const bgScene=()=>S.bg===undefined?'petals':S.bg;
 let bgHost=null,bgSaver=false;
 function bgWanted(){
-  if(!window.YBG||bgSaver||!bgScene())return false;
+  if(!window.YBG||(bgSaver&&S.bgSaverStop)||!bgScene())return false;
   return ASSIST?S.bgVoice!==false:S.bgChat!==false;
 }
 function bgSync(){
@@ -1547,7 +1548,7 @@ function bgSync(){
   if(!bgHost){bgHost=document.getElementById(ASSIST?'bgs-as':'bgs');if(bgHost)YBG.mount(bgHost)}
   const calm=S.bgCalm===undefined?1:S.bgCalm;
   r.style.setProperty('--bgdim',[0,.28,.5][calm]||.28);
-  YBG.set(bgScene()||'petals');YBG.dark(isDark());
+  YBG.set(bgScene()||'petals');YBG.dark(isDark());YBG.slow(bgSaver);
   const page=document.getElementById('page');
   YBG.run(want&&!(page&&page.classList.contains('on')));
 }
@@ -1564,7 +1565,8 @@ function pgBg(b){
     seg([[0,'Vivid'],[1,'Balanced'],[2,'Calm']],S.bgCalm===undefined?1:S.bgCalm,v=>{S.bgCalm=v;save();bgSync();refresh()}),
     tog('Show in chat','Behind the messages',S.bgChat!==false,v=>{S.bgChat=v;save();bgSync()}),
     tog('Show in voice sheet','Behind the voice assistant',S.bgVoice!==false,v=>{S.bgVoice=v;save();bgSync()}),
-    mk('p','lead','Calm softens the picture so text stays easy to read. Animations pause on Battery saver.')));
+    tog('Stop in Battery saver','Off means it just runs slower',!!S.bgSaverStop,v=>{S.bgSaverStop=v;save();bgSync()}),
+    mk('p','lead','Calm softens the picture so text stays easy to read. In Battery saver the animation runs slower unless you stop it here.')));
 }
 
 /* ---------- appearance ---------- */

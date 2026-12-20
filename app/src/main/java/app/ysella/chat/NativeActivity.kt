@@ -134,6 +134,7 @@ class NativeActivity : ChatActivity() {
         bg.setScene(scene)
         bg.setDark(p.dark, true)
         bg.setCalm(st.bgCalm ?: 1)
+        bg.setStopOnPowerSave(st.unknown.optBoolean("bgSaverStop", false))
         bg.start()
     }
 

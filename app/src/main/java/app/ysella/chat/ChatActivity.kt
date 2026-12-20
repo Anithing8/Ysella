@@ -52,6 +52,20 @@ open class ChatActivity : MainActivity() {
     private lateinit var header: LinearLayout
     private lateinit var composer: LinearLayout
     private val icons = ArrayList<Ico>()
+    private var stickToEnd = true
+
+    /** Scrolls to the newest message after the views have been laid out. */
+    private fun scrollToEnd(smooth: Boolean) {
+        scroll.post {
+            scroll.post {
+                val c = scroll.getChildAt(0)
+                if (c != null) {
+                    val y = maxOf(0, c.height - scroll.height)
+                    if (smooth) scroll.smoothScrollTo(0, y) else scroll.scrollTo(0, y)
+                }
+            }
+        }
+    }
 
     private var bg = 0xFFF4EFE3.toInt()
     private var sf = 0xFFEBE5D6.toInt()
@@ -173,6 +187,14 @@ open class ChatActivity : MainActivity() {
         // messages
         scroll = ScrollView(this)
         scroll.isVerticalScrollBarEnabled = false
+        // keep the newest message visible when the keyboard opens or a reply grows
+        scroll.setOnScrollChangeListener { _, _, y, _, _ ->
+            val c = scroll.getChildAt(0)
+            if (c != null) stickToEnd = c.height - (y + scroll.height) < dp(120)
+        }
+        scroll.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if ((bottom - top) < (oldBottom - oldTop) && stickToEnd) scrollToEnd(false)
+        }
         list = LinearLayout(this)
         list.orientation = LinearLayout.VERTICAL
         list.setPadding(dp(16), dp(4), dp(16), dp(8))
@@ -294,7 +316,7 @@ open class ChatActivity : MainActivity() {
             bind(v, i, r)
         }
         while (list.childCount > rows.length()) list.removeViewAt(list.childCount - 1)
-        if (nearEnd) scroll.post { scroll.smoothScrollTo(0, list.height) }
+        if (nearEnd || stickToEnd) scrollToEnd(true)
     }
 
     private fun make(kind: String, me: Boolean): View {

@@ -369,9 +369,20 @@ fun pgBg(
             store.update { it.copy(bgVoice = v) }
             onLookChanged()
         },
+        tog(
+            context, p,
+            title = "Stop in Battery saver",
+            sub = "Off means it just runs slower",
+            on = s.unknown.optBoolean("bgSaverStop", false),
+            host = host,
+            hapticsEnabled = s.haptics
+        ) { v ->
+            store.update { st -> st.copy(unknown = JSONObject(st.unknown.toString()).put("bgSaverStop", v)) }
+            onLookChanged()
+        },
         lead(
             context, p,
-            "Calm softens the picture so text stays easy to read. Animations pause on Battery saver."
+            "Calm softens the picture so text stays easy to read. In Battery saver the animation runs slower unless you stop it here."
         ),
         isFirst = isFirst
     )

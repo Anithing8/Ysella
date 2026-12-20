@@ -91,10 +91,33 @@ class NativeBrain(
     fun clearError() { error = null; changed() }
 
     /** Adds a message from Ysella that did not come from the AI (welcome text, due reminders). */
-    fun say(text: String) {
+    fun say(text: String, speak: Boolean = false) {
         val now = System.currentTimeMillis()
         store.update { it.copy(chat = (it.chat + ChatMessage("ai", text, now)).takeLast(80), last = now) }
         changed()
+        if (speak) speakAloud(text)
+    }
+
+    private fun voiceKind(engine: String, hasKey: Boolean, local: String): String {
+        val e = if (engine.isEmpty()) (if (hasKey) "natural" else "phone") else engine
+        return if (e == "local" && local == "ready") "local" else if (e == "natural" && hasKey) "natural" else "phone"
+    }
+
+    /** "Read replies aloud": speaks a reply with the chosen voice, the same way the web chat did. */
+    private fun speakAloud(text: String) {
+        try {
+            val st = store.state
+            if (!st.speak) return
+            val c = cleanSpeech(text)
+            if (c.isBlank()) return
+            val cfg = parseAiConfig(host.getAi())
+            val style = curStyle(st.styles ?: emptyList(), st.custom)
+            when (voiceKind(st.voiceEngine, cfg.hasVoiceKey, host.localStatus())) {
+                "natural" -> if (System.currentTimeMillis() >= st.vpause) host.speakNatural(c, emoDirection(c, style), st.nvoice)
+                "local" -> host.speakLocal(prosodyToJson(prosody(c, style)), st.rate.toFloat())
+                else -> host.speakSeq(prosodyToJson(prosody(c, style)))
+            }
+        } catch (_: Throwable) {}
     }
 
     /** Called every few seconds: shows reminders that are due while the app is open. */
@@ -107,7 +130,7 @@ class NativeBrain(
         for (rs in r.reschedules) {
             try { host.scheduleRep(rs.taskId.toString(), rs.newDue, rs.text, rs.rep) } catch (_: Throwable) {}
         }
-        for (m in r.messages) say(m)
+        for (m in r.messages) say(m, false)
     }
 
     // ---------- the work ----------
@@ -158,7 +181,7 @@ class NativeBrain(
         val reply = res.reply
         return when {
             reply == NO_AI_SENTINEL -> { needBrainFor = t; true }
-            reply != null -> { say(reply); true }
+            reply != null -> { say(reply, true); true }
             else -> false
         }
     }
@@ -180,6 +203,11 @@ class NativeBrain(
             if (plan.updatedCity != null) store.update { it.copy(city = plan.updatedCity) }
             val json = lookup(plan)
             if (json != null) { val n = webNotes(json); webCtx = n.ctx; srcs = n.srcs }
+            if (webCtx.isBlank() && plan.kinds.contains("weather")) {
+                val where = plan.q.ifBlank { "there" }
+                say("I could not find the weather for $where. Check the spelling or try just the city name.", true)
+                return
+            }
         }
 
         val persona = buildPersona(
@@ -218,6 +246,7 @@ class NativeBrain(
         }
         store.update { it.copy(chat = outcome.state.chat, raw = outcome.state.raw, summary = outcome.state.summary) }
         sources = outcome.sourcesLine
+        speakAloud(reply)
         when (outcome.compaction) {
             CompactionAction.IMMEDIATE -> compactNow(cloud)
             CompactionAction.SCHEDULED -> ui.postDelayed({ Thread { compactNow(cloud) }.start() }, 1500)

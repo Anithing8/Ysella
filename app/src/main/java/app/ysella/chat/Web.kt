@@ -157,9 +157,25 @@ object Web {
         95 to "a thunderstorm", 96 to "a thunderstorm with hail", 99 to "a thunderstorm with hail"
     )
 
+    /** Finds a place. "gorakhpur india" has no match as written, so it also tries "gorakhpur", and the part before a comma. */
+    private fun geocode(place: String): JSONObject? {
+        val cleaned = place.trim().trim(',', '.', '?', '!')
+        val tries = LinkedHashSet<String>()
+        if (cleaned.isNotEmpty()) tries.add(cleaned)
+        cleaned.substringBefore(',').trim().takeIf { it.isNotEmpty() }?.let { tries.add(it) }
+        val words = cleaned.replace(",", " ").split(Regex("\\s+")).filter { it.isNotEmpty() }
+        var n = words.size - 1
+        while (n >= 1 && tries.size < 5) { tries.add(words.take(n).joinToString(" ")); n-- }
+        for (q in tries) {
+            val g = get("https://geocoding-api.open-meteo.com/v1/search?name=${enc(q)}&count=1&language=en&format=json") ?: continue
+            val r = JSONObject(g).optJSONArray("results")?.optJSONObject(0)
+            if (r != null) return r
+        }
+        return null
+    }
+
     private fun weather(place: String): String? {
-        val g = get("https://geocoding-api.open-meteo.com/v1/search?name=${enc(place)}&count=1&language=en&format=json") ?: return null
-        val r = JSONObject(g).optJSONArray("results")?.optJSONObject(0) ?: return null
+        val r = geocode(place) ?: return null
         val fahrenheit = Locale.getDefault().country in setOf("US", "LR", "BS", "BZ", "KY", "PW")
         val u = if (fahrenheit) "fahrenheit" else "celsius"
         val deg = if (fahrenheit) "°F" else "°C"

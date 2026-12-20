@@ -347,6 +347,8 @@ class BackgroundView(context: Context) : FrameLayout(context) {
     private var calmLevel: Int = 1
     private var wantRun: Boolean = false
     private var powerSaverOn: Boolean = false
+    private var stopOnPowerSave: Boolean = false
+    private fun saverBlocks(): Boolean = powerSaverOn && stopOnPowerSave
     private var glFailed: Boolean = false
     private var glActive: Boolean = false
     private var glResumed: Boolean = false
@@ -379,7 +381,7 @@ class BackgroundView(context: Context) : FrameLayout(context) {
             stepAndRender(SystemClock.uptimeMillis())
             if (!reducedMotion && shouldAnimate()) {
                 frameScheduled = true
-                mainHandler.postDelayed(this, FRAME_MS)
+                mainHandler.postDelayed(this, if (powerSaverOn) FRAME_MS * 2 else FRAME_MS)
             }
         }
     }
@@ -414,7 +416,7 @@ class BackgroundView(context: Context) : FrameLayout(context) {
         canvasView.sceneName = name
         glRenderer?.setScene(name)
         syncSurfaceMode()
-        if (wantRun && !powerSaverOn && isVisibleNow()) {
+        if (wantRun && !saverBlocks() && isVisibleNow()) {
             if (reducedMotion) {
                 stepAndRender(SystemClock.uptimeMillis())
             } else {
@@ -434,12 +436,19 @@ class BackgroundView(context: Context) : FrameLayout(context) {
             glRenderer?.setDarkMix(themeMix)
             canvasView.themeMix = themeMix
             updateDimOverlay()
-            if (wantRun && !powerSaverOn && isVisibleNow()) {
+            if (wantRun && !saverBlocks() && isVisibleNow()) {
                 renderSingleFrame()
             }
-        } else if (wantRun && !powerSaverOn && isVisibleNow()) {
+        } else if (wantRun && !saverBlocks() && isVisibleNow()) {
             kickLoop()
         }
+    }
+
+    /** When true the animation stops in Battery saver. When false (default) it just runs at half speed. */
+    fun setStopOnPowerSave(stop: Boolean) {
+        if (stopOnPowerSave == stop) return
+        stopOnPowerSave = stop
+        syncRunState()
     }
 
     /** Sets overlay dim level: 0 = Vivid (0%), 1 = Balanced (28%), 2 = Calm (50%). */
@@ -528,7 +537,7 @@ class BackgroundView(context: Context) : FrameLayout(context) {
         isAttachedToWindow && windowVisibility == VISIBLE && visibility == VISIBLE && isShown
 
     private fun shouldAnimate(): Boolean =
-        wantRun && scene.isNotEmpty() && !powerSaverOn && isVisibleNow()
+        wantRun && scene.isNotEmpty() && !saverBlocks() && isVisibleNow()
 
     private fun syncRunState() {
         if (shouldAnimate()) {

@@ -8,7 +8,7 @@
   const SCENES = ['petals', 'garden', 'vine', 'rain', 'pond', 'canopy', 'snow'];
   const GL_SCENES = new Set(['rain', 'snow']);
   const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const FRAME_MS = 1000 / 30;        // 30 fps is plenty for slow ambient motion and halves the battery use
+  let FRAME_MS = 1000 / 30;          // 30 fps is plenty for slow ambient motion and halves the battery use
   const DPR_CAP = 1.5;               // sharp enough behind text, much lighter than full density
   const GL_SCALE = 0.6;              // shader scenes are soft, so they render smaller and are scaled up
 
@@ -1497,6 +1497,7 @@
       themeAnimStart = performance.now();
       if (instant || reducedMotion) { themeMix = themeTargetMix; if (reducedMotion && wantRun) renderFrame(performance.now()); }
     },
+    slow(on) { FRAME_MS = on ? 1000 / 15 : 1000 / 30; },   // Battery saver: half speed instead of stopping
     run(on) { wantRun = !!on; if (wantRun) kick(); }
   };
 })();
