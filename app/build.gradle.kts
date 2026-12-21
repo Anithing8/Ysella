@@ -8,7 +8,7 @@ android {
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         // Bump by hand: minor (1.1, 1.2) for a batch of small updates, major (2.0) for big ones.
         // versionCode (above) is what Android compares for updates, and it only ever goes up.
-        versionName = "1.2"
+        versionName = "1.2.2"
         ndk { abiFilters += listOf("arm64-v8a") }
         resourceConfigurations += listOf("en")   // drops translations that libraries bring along
     }

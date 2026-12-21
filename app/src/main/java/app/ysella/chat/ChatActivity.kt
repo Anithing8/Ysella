@@ -272,6 +272,7 @@ open class ChatActivity : MainActivity() {
         recolor(header)
         paintSend()
         for (k in 0 until list.childCount) list.getChildAt(k).tag = null   // force a repaint of every row
+        sigs.clear()
     }
 
     private fun recolor(v: View) {
@@ -288,6 +289,9 @@ open class ChatActivity : MainActivity() {
         runOnUiThread { try { render(JSONObject(json)) } catch (_: Throwable) {} }
     }
 
+    private val sigs = ArrayList<String>()   // what each row was last drawn from, so unchanged rows are left alone
+    private var lastRowCount = 0
+
     protected fun render(o: JSONObject) {
         val p = o.optJSONObject("pal")
         if (p != null) {
@@ -296,30 +300,41 @@ open class ChatActivity : MainActivity() {
             val nacink = col(p.optString("acink"), acink); val nfs = p.optDouble("fs", 1.0).toFloat().coerceIn(0.8f, 1.5f)
             val changed = nbg != bg || nsf != sf || nink != ink || nmut != mut || nln != ln || nac != ac || nacink != acink || nfs != fs
             bg = nbg; sf = nsf; ink = nink; mut = nmut; ln = nln; ac = nac; acink = nacink; fs = nfs
-            if (changed) applyColors()
+            if (changed) { sigs.clear(); applyColors() }
         }
-        statusView.text = o.optString("st")
+        val st = o.optString("st")
+        if (statusView.text.toString() != st) statusView.text = st
         val rows = o.optJSONArray("rows") ?: JSONArray()
         val child = scroll.getChildAt(0)
         val nearEnd = child == null || child.bottom - (scroll.scrollY + scroll.height) < dp(160)
         for (i in 0 until rows.length()) {
             val r = rows.getJSONObject(i)
-            val key = r.optString("k") + (if (r.optBoolean("me")) "-me" else "")
+            val key = r.optString("k") + (if (r.optBoolean("me")) "-me" else "") + (if (r.optBoolean("cont")) "-c" else "")
+            val sig = r.toString()
             var v: View? = if (i < list.childCount) list.getChildAt(i) else null
             if (v == null || v.tag != key) {
-                val nv = make(r.optString("k"), r.optBoolean("me"))
+                val nv = make(r.optString("k"), r.optBoolean("me"), r.optBoolean("cont"))
                 nv.tag = key
-                if (v != null) list.removeViewAt(i)
+                if (v != null) { list.removeViewAt(i); if (i < sigs.size) sigs.removeAt(i) }
                 list.addView(nv, i)
                 v = nv
+                if (i <= sigs.size) sigs.add(i, "") else while (sigs.size <= i) sigs.add("")
             }
+            while (sigs.size <= i) sigs.add("")
+            if (sigs[i] == sig) continue     // nothing changed in this row
+            sigs[i] = sig
             bind(v, i, r)
         }
         while (list.childCount > rows.length()) list.removeViewAt(list.childCount - 1)
-        if (nearEnd || stickToEnd) scrollToEnd(true)
+        while (sigs.size > rows.length()) sigs.removeAt(sigs.size - 1)
+        val added = rows.length() > lastRowCount
+        lastRowCount = rows.length()
+        if (nearEnd || stickToEnd) scrollToEnd(added)   // glide for a new message, stay put while one is being typed
     }
 
-    private fun make(kind: String, me: Boolean): View {
+    private fun bubbleMaxWidth(): Int = ((resources.displayMetrics.widthPixels - dp(32)) * 0.86f).toInt() - dp(30)
+
+    private fun make(kind: String, me: Boolean, cont: Boolean): View {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
         when (kind) {
@@ -328,51 +343,14 @@ open class ChatActivity : MainActivity() {
                 val bubble = LinearLayout(this)
                 bubble.orientation = LinearLayout.VERTICAL
                 val t = TextView(this)
-                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * fs)
                 t.setLineSpacing(0f, 1.12f)
+                t.maxWidth = bubbleMaxWidth()
                 val src = TextView(this)
                 src.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                src.maxWidth = bubbleMaxWidth()
                 bubble.addView(t); bubble.addView(src)
-                box.addView(bubble, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            }
-            "ts" -> {
-                box.gravity = Gravity.CENTER_HORIZONTAL
-                val t = TextView(this)
-                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                box.addView(t)
-            }
-            else -> {   // card and empty state
-                val t = TextView(this)
-                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                box.addView(t)
-                val h = LinearLayout(this)
-                h.orientation = LinearLayout.VERTICAL
-                box.addView(h)
-            }
-        }
-        return box
-    }
-
-    private fun bind(v: View, index: Int, r: JSONObject) {
-        val box = v as LinearLayout
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        when (r.optString("k")) {
-            "msg" -> {
-                val me = r.optBoolean("me")
-                val cont = r.optBoolean("cont")
-                lp.topMargin = if (cont) dp(3) else dp(14)
-                val bubble = box.getChildAt(0) as LinearLayout
-                val t = bubble.getChildAt(0) as TextView
-                val src = bubble.getChildAt(1) as TextView
-                val typing = r.optBoolean("typing")
-                val text = if (typing && r.optString("t").isEmpty()) "…" else r.optString("t")
-                if (t.text.toString() != text) t.text = text
-                t.setTextColor(if (me) acink else ink)
-                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * fs)
-                val s = r.optString("src")
-                src.visibility = if (s.isEmpty()) View.GONE else View.VISIBLE
-                src.text = s
-                src.setTextColor(mut)
+                // the bubble's shape and colours depend only on who sent it and whether it follows their last message
                 val big = dp(20).toFloat(); val small = dp(6).toFloat()
                 val bgd = GradientDrawable()
                 bgd.setColor(if (me) ac else alpha(sf, 0xE0))
@@ -381,29 +359,63 @@ open class ChatActivity : MainActivity() {
                     else floatArrayOf(if (cont) small else big, if (cont) small else big, big, big, big, big, small, small)
                 bubble.background = bgd
                 bubble.setPadding(dp(15), dp(10), dp(15), dp(10))
-                bubble.minimumWidth = 0
+                t.setTextColor(if (me) acink else ink)
+                src.setTextColor(mut)
                 bubble.setOnLongClickListener {
                     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("Ysella", t.text))
                     Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
                     true
                 }
-                (bubble.layoutParams as LinearLayout.LayoutParams).let {
-                    it.width = ViewGroup.LayoutParams.WRAP_CONTENT
-                    bubble.layoutParams = it
-                }
-                bubble.post {
-                    val max = (list.width * 0.86f).toInt()
-                    if (max > 0 && bubble.measuredWidth > max) { val l = bubble.layoutParams; l.width = max; bubble.layoutParams = l }
-                }
+                box.addView(bubble, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                lp.topMargin = if (cont) dp(3) else dp(14)
+                box.layoutParams = lp
             }
             "ts" -> {
+                box.gravity = Gravity.CENTER_HORIZONTAL
+                val t = TextView(this)
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                box.addView(t)
+                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 lp.topMargin = dp(14)
+                box.layoutParams = lp
+            }
+            else -> {   // card and empty state
+                val t = TextView(this)
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                box.addView(t)
+                val h = LinearLayout(this)
+                h.orientation = LinearLayout.VERTICAL
+                box.addView(h)
+                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                lp.topMargin = dp(14)
+                box.layoutParams = lp
+            }
+        }
+        return box
+    }
+
+    private fun bind(v: View, index: Int, r: JSONObject) {
+        val box = v as LinearLayout
+        when (r.optString("k")) {
+            "msg" -> {
+                val bubble = box.getChildAt(0) as LinearLayout
+                val t = bubble.getChildAt(0) as TextView
+                val src = bubble.getChildAt(1) as TextView
+                val typing = r.optBoolean("typing")
+                val text = if (typing && r.optString("t").isEmpty()) "…" else r.optString("t")
+                if (t.text.toString() != text) t.text = text
+                val s = r.optString("src")
+                val wantVis = if (s.isEmpty()) View.GONE else View.VISIBLE
+                if (src.visibility != wantVis) src.visibility = wantVis
+                if (src.text.toString() != s) src.text = s
+            }
+            "ts" -> {
                 val t = box.getChildAt(0) as TextView
                 t.text = r.optString("t"); t.setTextColor(mut)
             }
             else -> {
-                lp.topMargin = dp(14)
                 val empty = r.optString("k") == "empty"
                 val t = box.getChildAt(0) as TextView
                 val head = r.optString("t")
@@ -430,6 +442,5 @@ open class ChatActivity : MainActivity() {
                 }
             }
         }
-        box.layoutParams = lp
     }
 }

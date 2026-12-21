@@ -58,6 +58,7 @@ class NativeActivity : ChatActivity() {
         nav = Nav(this, pages, pages, { Palette.resolve(this, store.state) }) { hasPages ->
             pages.visibility = if (hasPages) View.VISIBLE else View.GONE
             layer.visibility = if (hasPages) View.GONE else View.VISIBLE
+            bgKey = ""
             if (hasPages) bgView?.stop() else applyBackground()
         }
 
@@ -92,7 +93,16 @@ class NativeActivity : ChatActivity() {
     // ----- drawing -----
     private fun hex(c: Int) = String.format("#%06X", c and 0xFFFFFF)
 
+    private var refreshQueued = false
+
+    /** Many things ask for a redraw at once (every word of a reply, every saved change); this draws once per frame. */
     private fun refresh() {
+        if (refreshQueued) return
+        refreshQueued = true
+        ticker.post { refreshQueued = false; drawNow() }
+    }
+
+    private fun drawNow() {
         val st = store.state
         val p = Palette.resolve(this, st)
         val pal = JSONObject()
@@ -123,18 +133,24 @@ class NativeActivity : ChatActivity() {
         updateCards(st, p)
     }
 
+    private var bgKey = ""
+
     private fun applyBackground() {
         val bg = bgView ?: return
         val st = store.state
         val p = Palette.resolve(this, st)
         val scene = st.bg ?: "petals"
         val show = scene.isNotEmpty() && st.bgChat != false && nav.isEmpty
+        val stop = st.unknown.optBoolean("bgSaverStop", false)
+        val key = "$scene|$show|${p.dark}|${st.bgCalm ?: 1}|$stop"
+        if (key == bgKey) return          // nothing about the background changed, leave the animation alone
+        bgKey = key
         if (!show) { bg.stop(); bg.visibility = View.GONE; return }
         bg.visibility = View.VISIBLE
         bg.setScene(scene)
         bg.setDark(p.dark, true)
         bg.setCalm(st.bgCalm ?: 1)
-        bg.setStopOnPowerSave(st.unknown.optBoolean("bgSaverStop", false))
+        bg.setStopOnPowerSave(stop)
         bg.start()
     }
 
@@ -161,7 +177,7 @@ class NativeActivity : ChatActivity() {
     // ----- lifecycle -----
     override fun onResume() {
         super.onResume()
-        if (::store.isInitialized) { store.reload(); applyBackground() }
+        if (::store.isInitialized) { store.reload(); bgKey = ""; applyBackground() }
         ticker.removeCallbacks(dueTick)
         ticker.postDelayed(dueTick, 3000)
     }
