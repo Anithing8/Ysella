@@ -45,7 +45,10 @@ data class WebLookupResult(
     val stat: WebStatItem? = null,
     val wiki: WebWikiItem? = null,
     val ddg: WebDdgItem? = null,
-    val news: List<WebNewsItem> = emptyList()
+    val news: List<WebNewsItem> = emptyList(),
+    val here: String? = null,
+    val places: String? = null,
+    val loc: String? = null
 )
 
 data class WebNotesResult(
@@ -91,7 +94,9 @@ fun parseWebLookupResult(json: String?): WebLookupResult {
                 news.add(WebNewsItem(t = optJsonString(n, "t"), s = optJsonString(n, "s")))
             }
         }
-        WebLookupResult(weather = weather, stat = stat, wiki = wiki, ddg = ddg, news = news)
+        WebLookupResult(weather = weather, stat = stat, wiki = wiki, ddg = ddg, news = news,
+            here = optJsonString(o, "here").ifEmpty { null }, places = optJsonString(o, "places").ifEmpty { null },
+            loc = optJsonString(o, "loc").ifEmpty { null })
     } catch (_: Exception) {
         WebLookupResult()
     }
@@ -108,6 +113,16 @@ fun webNotes(r: WebLookupResult): WebNotesResult {
         lines.add("Weather: ${r.weather}")
         srcs.add("Open-Meteo")
     }
+    if (!r.here.isNullOrEmpty()) {
+        lines.add("Current location: ${r.here}")
+        srcs.add("Device location")
+    }
+    if (!r.places.isNullOrEmpty()) {
+        lines.add(r.places)
+        srcs.add("OpenStreetMap")
+    }
+    if (r.loc == "need") lines.add("Location access is needed for this and was just requested. Tell them to allow it, then ask again.")
+    if (r.loc == "off") lines.add("Their location could not be read. Tell them to turn on Location on the phone, then ask again.")
     if (r.stat != null) {
         lines.add("Wikidata: ${r.stat.text}")
         srcs.add("Wikidata")

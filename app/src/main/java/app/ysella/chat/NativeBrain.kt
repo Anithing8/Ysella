@@ -52,14 +52,13 @@ class NativeBrain(
     fun handleCall(c: JsCall): Boolean {
         when (c.name) {
             "onTok" -> {
-                val w = waiters[c.str(0)] ?: return true
+                val w = waiters[c.str(0)] ?: return false
                 val piece = c.str(1)
                 if (piece.isNotEmpty()) { w.sb.append(piece); w.onPartial?.invoke(w.sb.toString()) }
                 if (c.bool(2)) { w.failed = c.bool(3); w.latch.countDown() }
             }
-            "onAiErr" -> { waiters[c.str(0)]?.err = c.str(1) }
-            "onSwitch" -> {}
-            "onWeb" -> { val w = webWaiters[c.str(0)]; if (w != null) { w.json = c.str(1); w.latch.countDown() } }
+            "onAiErr" -> { val w = waiters[c.str(0)] ?: return false; w.err = c.str(1) }
+            "onWeb" -> { val w = webWaiters[c.str(0)] ?: return false; w.json = c.str(1); w.latch.countDown() }
             else -> return false
         }
         return true
@@ -197,14 +196,15 @@ class NativeBrain(
         // web lookup (weather, facts, news) when the question calls for it
         var webCtx = ""
         var srcs: List<String> = emptyList()
-        val plan = webPlan(t, WebSettings(webEnabled = st.web != false, lookupAvailable = true, city = st.city ?: ""))
+        val plan = webPlan(t, WebSettings(webEnabled = st.web != false, lookupAvailable = true,
+            city = if (try { host.locationAllowed() } catch (_: Throwable) { false }) "here" else st.city ?: ""))
         if (plan != null) {
             status = "Looking it up…"; changed()
             if (plan.updatedCity != null) store.update { it.copy(city = plan.updatedCity) }
             val json = lookup(plan)
             if (json != null) { val n = webNotes(json); webCtx = n.ctx; srcs = n.srcs }
             if (webCtx.isBlank() && plan.kinds.contains("weather")) {
-                val where = plan.q.ifBlank { "there" }
+                val where = if (plan.q == "here") "where you are" else plan.q.ifBlank { "there" }
                 say("I could not find the weather for $where. Check the spelling or try just the city name.", true)
                 return
             }
@@ -289,7 +289,7 @@ class NativeBrain(
         val w = WebWaiter()
         webWaiters[id] = w
         try { host.webLookup(id, plan.q, plan.kinds) } catch (_: Throwable) { webWaiters.remove(id); return null }
-        w.latch.await(15, TimeUnit.SECONDS)
+        w.latch.await(22, TimeUnit.SECONDS)
         webWaiters.remove(id)
         return w.json
     }

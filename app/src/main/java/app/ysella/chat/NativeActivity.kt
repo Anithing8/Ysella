@@ -43,7 +43,7 @@ class NativeActivity : ChatActivity() {
 
         // animated background behind the chat
         val bg = BackgroundView(this)
-        root.addView(bg, 1, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(bg, 1, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, fullScreenHeight()))
         bgView = bg
 
         // a spot above the message box for the empty state, the "set up a brain" card and error cards
@@ -175,6 +175,11 @@ class NativeActivity : ChatActivity() {
     }
 
     // ----- lifecycle -----
+    override fun onRequestPermissionsResult(rc: Int, p: Array<out String>, r: IntArray) {
+        super.onRequestPermissionsResult(rc, p, r)
+        if (rc == 6 && ::nav.isInitialized && !nav.isEmpty) nav.refresh()   // show the new location switch state
+    }
+
     override fun onResume() {
         super.onResume()
         if (::store.isInitialized) { store.reload(); bgKey = ""; applyBackground() }

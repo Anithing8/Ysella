@@ -76,6 +76,8 @@ open class ChatActivity : MainActivity() {
     private var acink = 0xFFFFFFFF.toInt()
     private var fs = 1f
 
+    protected fun fullScreenHeight(): Int = resources.displayMetrics.heightPixels
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun sp(v: Float) = v * fs
     /** Reads the page's colours: #rgb, #rrggbb, #rrggbbaa-less hex, and rgb()/rgba(). */
@@ -139,7 +141,9 @@ open class ChatActivity : MainActivity() {
         // the page stays alive under the native screen: it does the thinking and paints the animated background
         val root = FrameLayout(this)
         (web.parent as? ViewGroup)?.removeView(web)
-        root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Full-screen height, fixed. When the keyboard opens the window shrinks, but the picture behind the chat
+        // must not be resized and redrawn on every frame of the keyboard animation (that was the stutter).
+        root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, fullScreenHeight()))
         layer = buildLayer()
         root.addView(layer, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.fitsSystemWindows = true

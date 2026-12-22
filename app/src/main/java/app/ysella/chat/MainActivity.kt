@@ -131,6 +131,7 @@ open class MainActivity : Activity() {
     override fun onRequestPermissionsResult(rc: Int, p: Array<out String>, r: IntArray) {
         super.onRequestPermissionsResult(rc, p, r)
         if (rc == 5) { js("window.onBtPerm&&onBtPerm()"); return }
+        if (rc == 6) { js("window.onLocationPerm&&onLocationPerm(${Geo.allowed(this)})"); return }
         if (rc == 4) {
             if (r.isNotEmpty() && r[0] == PackageManager.PERMISSION_GRANTED) js("window.onWakeMic&&onWakeMic()")
             return
@@ -401,6 +402,15 @@ class Bridge(private val a: MainActivity) {
     }
     @JavascriptInterface fun powerSave(): Boolean = try { a.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true } catch (_: Throwable) { false }
     // --- voice sheet: audio output, push to talk, wake word training ---
+    @JavascriptInterface fun locationAllowed(): Boolean = Geo.allowed(a)
+    @JavascriptInterface fun requestLocation() {
+        a.runOnUiThread {
+            a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 6)
+        }
+    }
+    @JavascriptInterface fun openAppSettings() {
+        a.runOnUiThread { try { a.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.packageName))) } catch (_: Throwable) {} }
+    }
     @JavascriptInterface fun audioOutputs(): String = try { AudioOut.list(a) } catch (_: Throwable) { "{\"items\":[{\"id\":-1,\"name\":\"Speaker\",\"bt\":false}],\"cur\":-1}" }
     @JavascriptInterface fun setAudioOutput(id: Int): Boolean = AudioOut.set(a, id)
     @JavascriptInterface fun askBluetooth() {

@@ -75,6 +75,9 @@ class NativeHost(private val a: MainActivity, private val store: NativeStore) : 
     }
 
     // ----- everything else goes straight to the phone code -----
+    override fun locationAllowed(): Boolean = b.locationAllowed()
+    override fun requestLocation() { b.requestLocation() }
+    override fun openAppSettings() { b.openAppSettings() }
     override fun appVersion(): String = b.appVersion()
     override fun bars(statusBg: String, navBg: String, lightIcons: Boolean) { b.bars(statusBg, navBg, lightIcons) }
     override fun haptic() { b.haptic() }

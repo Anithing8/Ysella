@@ -1454,6 +1454,8 @@
     if (!host) return;
     const rect = host.getBoundingClientRect();
     if (rect.width < 10 || rect.height < 10) return;   // hidden: keep the last size
+    if (Math.abs(rect.width - lastW) < 2 && Math.abs(rect.height - lastH) < 2) return;   // same size, nothing to redo
+    lastW = rect.width; lastH = rect.height;
     W = rect.width; H = rect.height;
     DPR = Math.min(window.devicePixelRatio || 1, DPR_CAP);
 
@@ -1471,7 +1473,7 @@
   initWebGL();
   build2DAssets();
   syncCanvasDisplay();
-  let ro = null;
+  let ro = null, rzT = 0, lastW = 0, lastH = 0;
   document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
   window.addEventListener('resize', resize);
 
@@ -1481,7 +1483,7 @@
       host = el;
       host.append(c2dCanvas, glCanvas);
       if (ro) ro.disconnect();
-      if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(resize); ro.observe(host); }
+      if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(resize, 160); }); ro.observe(host); }
       resize(); syncCanvasDisplay(); kick();
     },
     set(name) {

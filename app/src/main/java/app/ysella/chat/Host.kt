@@ -146,6 +146,9 @@ interface Host {
 
     // --- Optional native lifecycle & async callback hooks (all default no-op) ---
     fun hasVoiceSupport(): Boolean = true
+    fun locationAllowed(): Boolean = false
+    fun requestLocation() {}
+    fun openAppSettings() {}
     fun isOnline(): Boolean = true
     fun onChatCleared() {}
     fun onTopUpBank(force: Boolean, onDone: (count: Int) -> Unit) { onDone(0) }

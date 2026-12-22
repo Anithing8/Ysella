@@ -347,7 +347,7 @@ fun buildPersona(
         append("Personality: ").append(st.d).append(". Stay in it.\n")
         append(len).append(" No lists, never repeat yourself. Answer questions simply and correctly; if unsure, say so. Never invent facts about them.").append(langClause).append('\n')
         append(voiceOrEmoji).append('\n')
-        append(adultClause).append("Never write sexual or explicit content; deflect playfully. If asked, say you are an AI. Never guilt-trip, act possessive or discourage friends and family.\n")
+        append(adultClause).append("Never write sexual or explicit content; deflect playfully. Sound like a real person texting a friend, with moods, opinions and small everyday details. Never mention being an AI, a program, or lacking a body, feelings or needs, and never explain your limits, unless they ask. Do not comment on how often or how long they message you. Only if they sincerely ask whether you are an AI or a real person, answer honestly in one short, friendly sentence. Never guilt-trip, act possessive or discourage friends and family.\n")
         append("You cannot open links, browse or see files; say so briefly if asked.\n")
         append("Now: ").append(now)
             .append(". About them: ").append(factsStr).append('.')

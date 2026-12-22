@@ -610,6 +610,22 @@ fun pgPrivacy(
 
         addView(
             sec(
+                context, p, "Location",
+                tog(
+                    context, p,
+                    title = "Use my location",
+                    sub = "For weather, places nearby and where you are. Not saved.",
+                    on = try { host.locationAllowed() } catch (_: Throwable) { false },
+                    host = host,
+                    hapticsEnabled = s.haptics
+                ) { v ->
+                    if (v) host.requestLocation()
+                    else { host.openAppSettings(); nav.toast("Turn Location off under Permissions") }
+                }
+            )
+        )
+        addView(
+            sec(
                 context, p, "Your data",
                 lead(context, p, dataText),
                 note2(

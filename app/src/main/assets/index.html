@@ -750,7 +750,7 @@ function persona(){
 Personality: ${st.d}. Stay in it.
 ${len} No lists, never repeat yourself. Answer questions simply and correctly; if unsure, say so. Never invent facts about them.${S.lang?' Always reply in '+S.lang+'.':''}
 ${spoken()?'You are being spoken aloud: 1 or 2 short, natural spoken sentences, no emoji.':(emo?`Use at most ${emo} emoji, often none.`:'No emoji.')}
-${st.adult?'Romance is welcome: sweet and flirty, but tasteful. ':''}Never write sexual or explicit content; deflect playfully. If asked, say you are an AI. Never guilt-trip, act possessive or discourage friends and family.
+${st.adult?'Romance is welcome: sweet and flirty, but tasteful. ':''}Never write sexual or explicit content; deflect playfully. Sound like a real person texting a friend, with moods, opinions and small everyday details. Never mention being an AI, a program, or lacking a body, feelings or needs, and never explain your limits, unless they ask. Do not comment on how often or how long they message you. Only if they sincerely ask whether you are an AI or a real person, answer honestly in one short, friendly sentence. Never guilt-trip, act possessive or discourage friends and family.
 You cannot open links, browse or see files; say so briefly if asked.
 Now: ${now}. About them: ${S.facts.slice(-8).join('; ')||'nothing yet'}.${S.about?` They say: ${S.about.slice(0,300)}.`:''}${rc?` Recently they said: ${rc}.`:''}${sent?` You recently texted them first: ${sent}. If they reply to it, follow on naturally.`:''} Notes: ${(S.summary||'none').replace(/\.+$/,'')}. Tasks: ${open||'none'}.`;
 }
@@ -761,7 +761,7 @@ function webLookup(q,kinds){
     if(!(window.Android&&Android.webLookup)){res({});return}
     const id='w'+Date.now()+Math.random().toString(36).slice(2,6);
     _webWait[id]=res;
-    setTimeout(()=>{if(_webWait[id]){delete _webWait[id];res({})}},9000);
+    setTimeout(()=>{if(_webWait[id]){delete _webWait[id];res({})}},/places|here|weather/.test(kinds)?22000:9000);
     try{Android.webLookup(id,q,kinds)}catch(e){delete _webWait[id];res({})}
   });
 }
@@ -770,14 +770,41 @@ const NEWS_RE=/\b(news|headlines|latest (?:on|about)|what(?:'s| is) happening|wh
 const WX_RE=/\b(weather|forecast|temperature|raining|umbrella|snowing|how (?:hot|cold|warm))\b/i;
 const ME_RE=/\b(i|i'm|im|my|me|mine|you|your|yours|yourself|we|our|us)\b/i;
 /* Decides whether a question should be checked online. Anything personal stays on the phone. */
+const HERE_RE=/\b(?:where am i|where are we(?: right now)?|my (?:current )?location|what (?:city|town|place|area|country) am i in|which (?:city|town) am i in)\b/i;
+const NEAR_RE=/\b(?:near me|nearby|near here|around here|around me|close to me|close by|closest|nearest|near my location)\b/i;
+const PLACE_CATS=[
+  ['cafe',/\b(?:cafes?|café|cafés|coffee(?: shops?)?)(?![A-Za-z])/i],
+  ['restaurant',/\b(?:restaurants?|food|places? to eat|dinner|lunch|breakfast)(?![A-Za-z])/i],
+  ['pharmacy',/\b(?:pharmacy|pharmacies|chemists?|medical (?:store|shop)s?|drug ?stores?)(?![A-Za-z])/i],
+  ['atm',/\b(?:atms?|cash machines?)(?![A-Za-z])/i],
+  ['bank',/\b(?:banks?)(?![A-Za-z])/i],
+  ['hospital',/\b(?:hospitals?|clinics?|doctors?)(?![A-Za-z])/i],
+  ['fuel',/\b(?:petrol(?: pumps?| stations?)?|gas stations?|fuel(?: stations?)?)(?![A-Za-z])/i],
+  ['supermarket',/\b(?:supermarkets?|grocery(?: stores?| shops?)?|groceries|kirana)(?![A-Za-z])/i],
+  ['park',/\b(?:parks?|gardens?)(?![A-Za-z])/i],
+  ['hotel',/\b(?:hotels?|places? to stay)(?![A-Za-z])/i],
+  ['gym',/\b(?:gyms?)(?![A-Za-z])/i],
+  ['mall',/\b(?:malls?)(?![A-Za-z])/i],
+  ['bakery',/\b(?:bakery|bakeries)(?![A-Za-z])/i],
+  ['bus',/\b(?:bus (?:stops?|stands?|stations?))(?![A-Za-z])/i],
+  ['police',/\b(?:police(?: stations?)?)(?![A-Za-z])/i],
+  ['worship',/\b(?:temples?|mosques?|church(?:es)?|gurudwaras?)(?![A-Za-z])/i],
+  ['cinema',/\b(?:cinemas?|movie theat(?:re|er)s?)(?![A-Za-z])/i],
+  ['toilets',/\b(?:toilets?|restrooms?|washrooms?)(?![A-Za-z])/i],
+  ['icecream',/\b(?:ice ?cream(?: shops?| parlou?rs?)?)(?![A-Za-z])/i]
+];
+const locOk=()=>{try{return !!(window.Android&&Android.locationAllowed&&Android.locationAllowed()===true)}catch(e){return false}};
 function webPlan(t){
   if(S.web===false||!(window.Android&&Android.webLookup))return null;
   const s=t.trim().replace(/[?!.]+$/,'');
   if(s.length<4||s.length>140)return null;
   let m;
+  if(HERE_RE.test(s))return {q:'here',kinds:'here'};
+  if(NEAR_RE.test(s)){for(const [cat,re] of PLACE_CATS)if(re.test(s))return {q:cat,kinds:'places'}}
   if(WX_RE.test(s)){
     m=s.match(/\b(?:in|at|for|of)\s+([A-Za-z][A-Za-z .'\-]{1,40}?)(?:\s+(?:today|tomorrow|tonight|now|right now|this (?:week|weekend)|next week))?$/i);
-    const place=m?m[1].trim():(S.city||'');
+    const base=locOk()?'here':(S.city||''),place=m?m[1].trim():base;
+    if(base==='here'&&(!m||ME_RE.test(place)||NEAR_RE.test(s)))return {q:'here',kinds:'weather'};
     if(!place||ME_RE.test(place))return null;
     S.city=place;return {q:place,kinds:'weather'};
   }
@@ -799,6 +826,10 @@ function webPlan(t){
 function webNotes(r){
   const L=[],src=[];
   if(r.weather){L.push('Weather: '+r.weather);src.push('Open-Meteo')}
+  if(r.here){L.push('Current location: '+r.here);src.push('Device location')}
+  if(r.places){L.push(String(r.places));src.push('OpenStreetMap')}
+  if(r.loc==='need')L.push('Location access is needed for this and was just requested. Tell them to allow it, then ask again.');
+  if(r.loc==='off')L.push('Their location could not be read. Tell them to turn on Location on the phone, then ask again.');
   if(r.stat){L.push('Wikidata: '+String(r.stat.text));src.push('Wikidata')}
   if(r.wiki){L.push('Wikipedia ('+r.wiki.title+'): '+String(r.wiki.text).slice(0,600));src.push('Wikipedia')}
   if(r.ddg){L.push('DuckDuckGo: '+String(r.ddg.text).slice(0,300));src.push('DuckDuckGo')}
@@ -1546,7 +1577,7 @@ function bgSync(){
   if(!window.YBG)return;
   const want=bgWanted(),r=document.documentElement;
   r.classList.toggle(ASSIST?'bg-as':'bg',want);
-  if(!bgHost){bgHost=document.getElementById(ASSIST?'bgs-as':'bgs');if(bgHost)YBG.mount(bgHost)}
+  if(!bgHost){bgHost=document.getElementById(ASSIST?'bgs-as':'bgs');if(bgHost){if(!ASSIST){bgHost.style.bottom='auto';bgHost.style.height=Math.max(screen.height,innerHeight)+'px'}YBG.mount(bgHost)}}
   const calm=S.bgCalm===undefined?1:S.bgCalm;
   r.style.setProperty('--bgdim',[0,.28,.5][calm]||.28);
   YBG.set(bgScene()||'petals');YBG.dark(isDark());YBG.slow(bgSaver);
@@ -1592,6 +1623,9 @@ function pgPrivacy(b){
   b.append(sec('Lock',
     tog('App lock','Uses your phone’s PIN, pattern or fingerprint',sec2.lock,v=>{let r='ok';try{r=Android.setLock(v)}catch(e){}if(r==='no-lock'){toast('Set a screen lock on your phone first');refresh();return}toast(v?'App lock on':'App lock off')}),
     tog('Hide in app switcher','Also blocks screenshots',sec2.secure,v=>{try{Android.setSecure(v)}catch(e){}toast(v?'Hidden':'Visible')})));
+  let locOn=false;try{locOn=Android.locationAllowed()===true}catch(e){}
+  window.onLocationPerm=()=>{try{refresh()}catch(e){}};
+  b.append(sec('Location',tog('Use my location','For weather, places nearby and where you are. Not saved.',locOn,v=>{try{if(v)Android.requestLocation();else{Android.openAppSettings();toast('Turn Location off under Permissions')}}catch(e){}})));
   b.append(sec('Your data',mk('p','lead',cloudOn()?'You are using '+(groqOn()?'Groq':'Gemini')+'. Your messages, name, saved facts and open tasks are sent there to write each reply. Everything else stays on this phone. API keys are encrypted.':'Everything stays on this phone.'),
     note2('Voice typing may use your phone’s speech service. Natural voice sends only the sentence being spoken to Gemini.')));
   b.append(sec('Chat history',arm('Clear chat history',()=>{S.chat=[];S.raw=[];save();log.textContent='';lastRow=null;lastDay='';renderEmpty();toast('Chat cleared');back()})));
