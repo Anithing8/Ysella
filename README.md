@@ -2,7 +2,7 @@
 
 A private AI companion for Android. One Kotlin activity with a WebView; the whole UI is `app/src/main/assets/index.html`, with a native bridge in `MainActivity.kt`.
 
-**Version 1.2.3**
+**Version 1.2.4**
 
 ## Brain
 Built-in model (Qwen2.5 0.5B or 1.5B, downloaded once), a model file you pick, Gemini or Groq. With no brain set, Ysella offers to download the starter model and answers your pending message when it is ready.

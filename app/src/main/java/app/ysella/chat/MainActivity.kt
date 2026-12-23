@@ -78,6 +78,7 @@ open class MainActivity : Activity() {
         applySecure(prefs.getBoolean("secure", false))
         if (prefs.getBoolean("lock", false)) lock()
         web.loadUrl(entryUrl())
+        android.os.Handler(mainLooper).postDelayed({ CrashGuard.healthy(this) }, 10_000)
         if (!isAssist() && prefs.getBoolean("wake", false)) WakeService.start(this)
     }
 
@@ -116,6 +117,7 @@ open class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        CrashGuard.healthy(this)   // leaving normally means it did not crash
         lastPause = System.currentTimeMillis()
         // The voice sheet keeps talking and listening while a permission dialog or the system briefly covers it.
         if (!isAssist()) {
@@ -400,6 +402,7 @@ class Bridge(private val a: MainActivity) {
             a.finish()
         }
     }
+    @JavascriptInterface fun safeMode(): Boolean = CrashGuard.safeMode(a)
     @JavascriptInterface fun powerSave(): Boolean = try { a.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true } catch (_: Throwable) { false }
     // --- voice sheet: audio output, push to talk, wake word training ---
     @JavascriptInterface fun locationAllowed(): Boolean = Geo.allowed(a)

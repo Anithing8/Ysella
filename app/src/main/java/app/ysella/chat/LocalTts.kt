@@ -34,7 +34,11 @@ class LocalTts(private val a: MainActivity, private val web: WebView) {
     fun report(s: String) { status = s; js("window.onLocalTts&&onLocalTts(${JSONObject.quote(s)})") }
 
     fun init() {
-        if (File(dir, "model.onnx").exists() && File(dir, "tokens.txt").exists()) load() else report("none")
+        val model = File(dir, "model.onnx")
+        if (!model.exists() || !File(dir, "tokens.txt").exists()) { report("none"); return }
+        if (CrashGuard.safeMode(a) || CrashGuard.blocked(a, "voice", model))
+            report("error: this voice closed the app last time, so it is switched off. Add a different voice.")
+        else load()
     }
 
     // ---------- import ----------
@@ -178,9 +182,13 @@ class LocalTts(private val a: MainActivity, private val web: WebView) {
                         numThreads = 2, debug = false, provider = "cpu"
                     )
                 )
+                val model = File(dir, "model.onnx")
+                if (model.length() < 500_000 || File(dir, "tokens.txt").length() < 50) throw IllegalStateException("this does not look like a Piper voice")
+                CrashGuard.begin(a, "voice", model)
                 tts = OfflineTts(config = cfg)
+                CrashGuard.end(a, "voice", model)
                 report("ready")
-            } catch (t: Throwable) { report("error: ${t.message}") }
+            } catch (t: Throwable) { CrashGuard.end(a, "voice", File(dir, "model.onnx")); report("error: ${t.message}") }
         }
     }
 
@@ -224,7 +232,10 @@ class LocalTts(private val a: MainActivity, private val web: WebView) {
                     if (my != gen) break
                     val o = arr.getJSONObject(i)
                     val speed = (o.optDouble("r", 1.0).toFloat() * rate).coerceIn(0.5f, 2f)
+                    val model = File(dir, "model.onnx")
+                    CrashGuard.begin(a, "voice", model)   // some bad files load but crash when they first speak
                     val audio = t.generate(text = o.getString("t"), sid = 0, speed = speed)
+                    CrashGuard.end(a, "voice", model, true)
                     if (my != gen) break
                     if (at == null) { at = newTrack(audio.sampleRate); track = at; at.play() }
                     var off = 0

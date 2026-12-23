@@ -25,10 +25,12 @@ class Llm(private val c: Context, private val web: WebView) {
 
     fun load() {
         if (!file.exists()) { report("none"); return }
+        if (CrashGuard.safeMode(c) || CrashGuard.blocked(c, "brain", file)) { report("error: this model closed the app last time, so it is switched off. Pick a different model."); return }
         report("loading")
         ex.execute {
             try {
                 engine?.close(); engine = null
+                CrashGuard.begin(c, "brain", file)
                 fun make(b: LlmInference.Backend) = LlmInference.createFromOptions(
                     c, LlmInference.LlmInferenceOptions.builder()
                         .setModelPath(file.absolutePath).setMaxTokens(if (prefs.getString("tpl", "chatml") == "gemma") 2048 else 1280)
@@ -36,8 +38,9 @@ class Llm(private val c: Context, private val web: WebView) {
                 // Qwen models are CPU-only; Gemma can use the GPU and falls back to the CPU
                 engine = if (prefs.getString("tpl", "chatml") != "gemma") make(LlmInference.Backend.CPU)
                 else try { make(LlmInference.Backend.GPU) } catch (e: Exception) { make(LlmInference.Backend.CPU) }
+                CrashGuard.end(c, "brain", file, true)
                 report("ready")
-            } catch (t: Throwable) { report("error: ${t.message}") }
+            } catch (t: Throwable) { CrashGuard.end(c, "brain", file); report("error: ${t.message}") }
         }
     }
 

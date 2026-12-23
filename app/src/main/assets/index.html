@@ -1570,6 +1570,7 @@ const BG_NAMES=[['','Off'],['petals','Petals'],['garden','Meadow'],['vine','Ivy'
 const bgScene=()=>S.bg===undefined?'petals':S.bg;
 let bgHost=null,bgSaver=false;
 function bgWanted(){
+  try{if(window.Android&&Android.safeMode&&Android.safeMode()===true)return false}catch(e){}
   if(!window.YBG||(bgSaver&&S.bgSaverStop)||!bgScene())return false;
   return ASSIST?S.bgVoice!==false:S.bgChat!==false;
 }

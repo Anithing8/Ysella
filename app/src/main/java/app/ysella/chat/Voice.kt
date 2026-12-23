@@ -30,7 +30,7 @@ class Voice(private val a: MainActivity, private val web: WebView) {
         tts = TextToSpeech(a) { st ->
             ttsReady = st == TextToSpeech.SUCCESS
             if (ttsReady) {
-                tts?.language = Locale.getDefault()
+                try { tts?.language = Locale.getDefault() } catch (_: Throwable) {}
                 applyVoice()
                 tts?.setSpeechRate(rate)
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -59,7 +59,7 @@ class Voice(private val a: MainActivity, private val web: WebView) {
         val t = tts ?: return
         val want = a.prefs.getString("ttsvoice", "") ?: ""
         try {
-            val v = if (want.isNotEmpty()) t.voices?.firstOrNull { it.name == want } else bestVoices().firstOrNull()
+            val v = if (want.isNotEmpty()) (try { t.voices } catch (_: Throwable) { null })?.firstOrNull { it.name == want } else bestVoices().firstOrNull()
             if (v != null) t.voice = v
         } catch (_: Throwable) {}
     }
@@ -67,7 +67,7 @@ class Voice(private val a: MainActivity, private val web: WebView) {
     /** Installed voices for the phone language, offline ones first, then by quality. */
     private fun bestVoices(): List<android.speech.tts.Voice> {
         val lang = Locale.getDefault().language
-        return (tts?.voices ?: emptySet()).filter { it.locale.language == lang && !it.features.contains("notInstalled") }
+        return ((try { tts?.voices } catch (_: Throwable) { null }) ?: emptySet()).filter { it.locale.language == lang && !it.features.contains("notInstalled") }
             .sortedWith(compareBy<android.speech.tts.Voice> { it.isNetworkConnectionRequired }.thenByDescending { it.quality })
     }
 
