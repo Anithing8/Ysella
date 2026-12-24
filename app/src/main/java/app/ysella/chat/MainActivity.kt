@@ -77,6 +77,11 @@ open class MainActivity : Activity() {
         }
         applySecure(prefs.getBoolean("secure", false))
         if (prefs.getBoolean("lock", false)) lock()
+        // after an update, forget cached pictures and scripts so the old avatar never shows again
+        try {
+            val updated = packageManager.getPackageInfo(packageName, 0).lastUpdateTime
+            if (prefs.getLong("web_cache_for", 0L) != updated) { web.clearCache(true); prefs.edit().putLong("web_cache_for", updated).apply() }
+        } catch (_: Throwable) {}
         web.loadUrl(entryUrl())
         android.os.Handler(mainLooper).postDelayed({ CrashGuard.healthy(this) }, 10_000)
         if (!isAssist() && prefs.getBoolean("wake", false)) WakeService.start(this)

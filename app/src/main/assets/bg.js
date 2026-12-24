@@ -8,9 +8,9 @@
   const SCENES = ['petals', 'garden', 'vine', 'rain', 'pond', 'canopy', 'snow'];
   const GL_SCENES = new Set(['rain', 'snow']);
   const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let FRAME_MS = 1000 / 30;          // 30 fps is plenty for slow ambient motion and halves the battery use
-  const DPR_CAP = 1.5;               // sharp enough behind text, much lighter than full density
-  const GL_SCALE = 0.6;              // shader scenes are soft, so they render smaller and are scaled up
+  let FRAME_MS = 1000 / 24;          // 30 fps is plenty for slow ambient motion and halves the battery use
+  const DPR_CAP = 1.0;               // sharp enough behind text, much lighter than full density
+  const GL_SCALE = 0.55;              // shader scenes are soft, so they render smaller and are scaled up
 
   let host = null, opt = 'petals', isDark = false, wantRun = false, rafId = 0;
   let themeMix = 0, themeStartMix = 0, themeTargetMix = 0, themeAnimStart = 0;
@@ -1427,7 +1427,7 @@
       else if (opt === 'rain') renderRain2DFallback(elapsed);
       else if (opt === 'snow') renderSnow2DFallback(elapsed);
 
-      if (grainPat) {
+      if (grainPat && false) {   // grain cost a full-screen pass every frame and was barely visible
         ctx.save();
         ctx.globalAlpha = 0.42;
         ctx.fillStyle = grainPat;
@@ -1466,7 +1466,7 @@
     glCanvas.width = Math.round(W * DPR * GL_SCALE);
     glCanvas.height = Math.round(H * DPR * GL_SCALE);
 
-    initPetals(); initGarden(); initVine(); initPond(); initCanopy();
+    prepared = {}; prepare(opt);
     if (reducedMotion && wantRun) renderFrame(performance.now());
   }
 
@@ -1474,6 +1474,14 @@
   build2DAssets();
   syncCanvasDisplay();
   let ro = null, rzT = 0, lastW = 0, lastH = 0;
+  let prepared = {};
+  // building every scene up front made the app slow to open, so each is built the first time it is shown
+  function prepare(name) {
+    if (prepared[name] || !lastW) return;
+    prepared[name] = true;
+    const f = { petals: initPetals, garden: initGarden, vine: initVine, pond: initPond, canopy: initCanopy }[name];
+    if (f) f();
+  }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
   window.addEventListener('resize', resize);
 
@@ -1488,7 +1496,7 @@
     },
     set(name) {
       if (SCENES.indexOf(name) < 0) return;
-      opt = name; syncCanvasDisplay();
+      opt = name; prepare(name); syncCanvasDisplay();
       if (reducedMotion && wantRun) renderFrame(performance.now());
       kick();
     },
@@ -1499,7 +1507,7 @@
       themeAnimStart = performance.now();
       if (instant || reducedMotion) { themeMix = themeTargetMix; if (reducedMotion && wantRun) renderFrame(performance.now()); }
     },
-    slow(on) { FRAME_MS = on ? 1000 / 15 : 1000 / 30; },   // Battery saver: half speed instead of stopping
+    slow(on) { FRAME_MS = on ? 1000 / 12 : 1000 / 24; },   // Battery saver: half speed instead of stopping
     run(on) { wantRun = !!on; if (wantRun) kick(); }
   };
 })();

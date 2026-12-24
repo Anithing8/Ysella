@@ -9,11 +9,11 @@
 <script>if(/[?&]native=1/.test(location.search))document.documentElement.classList.add("native")</script>
 <style id="splash-css">
 /* Opening: flat dark ground, the logo settles in, the wordmark tightens into place, a short rule draws under it. One sequence, no loops. */
-#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#111110;color:#efede7;transition:opacity .5s ease,visibility .5s}
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#111110;color:#efede7;transition:opacity .25s ease,visibility .25s}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
-#splash img{width:104px;height:104px;border-radius:50%;display:block;animation:sin 1s cubic-bezier(.2,.7,.2,1) both}
-#splash .wm{font:600 2.25rem/1 "Noto Serif","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;margin:28px 0 0;color:#efede7;animation:swm 1.3s cubic-bezier(.2,.7,.2,1) .35s both}
-#splash .ln{height:1px;background:#efede7;opacity:.35;margin-top:20px;animation:sln 1s ease .9s both}
+#splash img{width:104px;height:104px;border-radius:50%;display:block;animation:sin .5s cubic-bezier(.2,.7,.2,1) both}
+#splash .wm{font:600 2.25rem/1 "Noto Serif","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;margin:28px 0 0;color:#efede7;animation:swm .6s cubic-bezier(.2,.7,.2,1) .1s both}
+#splash .ln{height:1px;background:#efede7;opacity:.35;margin-top:20px;animation:sln .4s ease .3s both}
 @keyframes sin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 @keyframes swm{from{opacity:0;letter-spacing:.36em}to{opacity:1;letter-spacing:-.01em}}
 @keyframes sln{from{width:0}to{width:48px}}
@@ -319,7 +319,7 @@ html.native #app,html.native #splash{display:none!important}
 /* Keeps the splash up for a short moment, then fades it out. Independent of the main script, so it always clears. */
 (function(){var s=document.getElementById('splash');if(!s)return;window.__splash=true;var t0=Date.now();
 function done(){if(!window.__splash)return;window.__splash=false;s.classList.add('out');try{bars()}catch(e){}setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},700)}
-function go(){setTimeout(done,Math.max(0,2100-(Date.now()-t0)))}
+function go(){setTimeout(done,Math.max(0,800-(Date.now()-t0)))}
 if(document.readyState==='complete')go();else addEventListener('load',go);
 setTimeout(done,4500)})();
 </script>
@@ -1574,8 +1574,9 @@ function bgWanted(){
   if(!window.YBG||(bgSaver&&S.bgSaverStop)||!bgScene())return false;
   return ASSIST?S.bgVoice!==false:S.bgChat!==false;
 }
+let bgReady=false;
 function bgSync(){
-  if(!window.YBG)return;
+  if(!window.YBG||!bgReady)return;
   const want=bgWanted(),r=document.documentElement;
   r.classList.toggle(ASSIST?'bg-as':'bg',want);
   if(!bgHost){bgHost=document.getElementById(ASSIST?'bgs-as':'bgs');if(bgHost){if(!ASSIST){bgHost.style.bottom='auto';bgHost.style.height=Math.max(screen.height,innerHeight)+'px'}YBG.mount(bgHost)}}
@@ -2195,7 +2196,7 @@ async function start(){
   S.onboarded=true;S.last=Date.now();save();
   setTimeout(()=>topUpBank(false),15000);
 }
-try{bgInit()}catch(e){console.error(e)}
+setTimeout(()=>{bgReady=true;try{bgInit()}catch(e){console.error(e)}},ASSIST||NATIVE?250:1200);
 try{nativeInit()}catch(e){console.error(e)}
 start();
 

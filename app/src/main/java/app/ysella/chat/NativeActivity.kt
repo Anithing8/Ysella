@@ -63,6 +63,7 @@ class NativeActivity : ChatActivity() {
         }
 
         unsub = store.addListener { refresh() }
+        ticker.postDelayed({ bgReady = true; applyBackground() }, 500)   // draw the chat first, then the picture behind it
         refresh()
 
         val s = store.state
@@ -134,9 +135,11 @@ class NativeActivity : ChatActivity() {
     }
 
     private var bgKey = ""
+    private var bgReady = false
 
     private fun applyBackground() {
         val bg = bgView ?: return
+        if (!bgReady) return
         val st = store.state
         val p = Palette.resolve(this, st)
         val scene = st.bg ?: "petals"
