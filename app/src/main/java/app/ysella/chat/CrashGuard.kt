@@ -30,7 +30,8 @@ object CrashGuard {
         val s = sig(f)
         if (p(c).getString("s_$key", "") != s) return false
         val fails = p(c).getInt("f_$key", 0)
-        val limit = if (p(c).getString("g_$key", "") == s) 3 else 1
+        // a big model takes a while to load, so closing the app once during that is not held against it
+        val limit = if (p(c).getString("g_$key", "") == s) 3 else if (key == "brain") 2 else 1
         return fails >= limit
     }
 
