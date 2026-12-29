@@ -240,6 +240,14 @@ open class ChatActivity : MainActivity() {
     protected open fun openSettings() { js("document.getElementById('mn').click()") }
     protected open fun onRootReady(root: FrameLayout) {}
 
+    protected fun copyText(text: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Ysella", text))
+        Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+    }
+
+    protected open fun onBubbleLong(row: Int, text: String) = copyText(text)
+
     protected open fun doSend() {
         val t = input.text.toString().trim()
         if (t.isEmpty()) return
@@ -365,12 +373,7 @@ open class ChatActivity : MainActivity() {
                 bubble.setPadding(dp(15), dp(10), dp(15), dp(10))
                 t.setTextColor(if (me) acink else ink)
                 src.setTextColor(mut)
-                bubble.setOnLongClickListener {
-                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("Ysella", t.text))
-                    Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
-                    true
-                }
+                bubble.setOnLongClickListener { onBubbleLong(list.indexOfChild(box), t.text.toString()); true }
                 box.addView(bubble, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 lp.topMargin = if (cont) dp(3) else dp(14)

@@ -235,7 +235,7 @@ button.as-chip svg{width:18px;height:18px;color:var(--mut)}
 .phead{display:flex;align-items:center;height:64px;position:relative;flex:none}
 .pclose{width:44px;height:44px;border:0;background:none;color:var(--ink);display:grid;place-items:center;margin-left:-8px;position:relative;z-index:1}
 .ptitle{position:absolute;left:0;right:0;text-align:center;font-weight:600;font-size:1.125rem;pointer-events:none}
-.pbody{overflow:auto;flex:1;min-height:0;padding-bottom:8px}
+.pbody{overflow-x:hidden;overflow-y:auto;flex:1;min-height:0;padding-bottom:8px}
 .prow{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:16px 18px;margin:0 0 8px;border:1px solid var(--ln);border-radius:18px;background:var(--sf2);color:var(--ink);font:inherit}
 .prow .pt{flex:1;min-width:0}
 .prow b{display:block;font-weight:600;font-size:1.0625rem}
@@ -250,7 +250,7 @@ button.as-chip svg{width:18px;height:18px;color:var(--mut)}
 .prow.on svg.ck{visibility:visible}
 .psec{margin:20px 4px 8px;font-weight:600;font-size:1rem}
 .pnote{margin:4px 4px 12px;color:var(--mut);font-size:.875rem;line-height:1.45}
-.vcar{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px calc(50% - 115px) 10px;margin:0 -16px;scrollbar-width:none}
+.vcar{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px calc(50% - 115px) 10px;margin:0;scrollbar-width:none}
 .vcar::-webkit-scrollbar{display:none}
 .vcard{flex:none;width:230px;height:230px;scroll-snap-align:center;border-radius:36px;border:1px solid var(--ln);background:var(--sf2);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:inherit}
 .vcard b{font:600 1.625rem/1.1 var(--serif)}
@@ -2117,10 +2117,12 @@ function startAssist(){
         if(items.length>8){dots.textContent=(i+1)+' / '+items.length;return}
         dots.textContent='';items.forEach((_,j)=>dots.append(mk('i',j===i?'on':'')));
       };
+      /* move only the carousel: scrollIntoView would also push the whole sheet sideways */
+      const centre=(c,behavior)=>{const a=c.getBoundingClientRect(),o=car.getBoundingClientRect();car.scrollBy({left:a.left+a.width/2-o.left-o.width/2,behavior:behavior||'auto'})};
       const cards=items.map((it,i)=>{
         const c=mk('button','vcard'+(i===idx?' on':''));c.type='button';
         c.append(mk('b','',it.name),mk('small','',it.sub));
-        c.onclick=()=>{idx=i;cards.forEach((x,j)=>x.classList.toggle('on',j===i));c.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});upd(i);applyVoice(it,true)};
+        c.onclick=()=>{idx=i;cards.forEach((x,j)=>x.classList.toggle('on',j===i));centre(c,'smooth');upd(i);applyVoice(it,true)};
         car.append(c);return c;
       });
       let raf=0;
@@ -2133,7 +2135,7 @@ function startAssist(){
         });
       },{passive:true});
       b.append(car,dots);upd(idx);
-      setTimeout(()=>cards[idx]&&cards[idx].scrollIntoView({inline:'center',block:'nearest'}),40);
+      setTimeout(()=>cards[idx]&&centre(cards[idx]),40);
     }else b.append(mk('p','pnote','No voices found. Install one in your phone’s text-to-speech settings.'));
     let sp={lang:'',phone:'en-US'};try{sp=JSON.parse(Android.speechPrefs())}catch(e){}
     const langs=speechLangs(sp.phone);

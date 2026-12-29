@@ -63,6 +63,14 @@ class NativeActivity : ChatActivity() {
         }
 
         unsub = store.addListener { refresh() }
+        addMicButton()
+        brain.syncMessages()
+        if (!splashShown) {
+            splashShown = true
+            val splash = SplashView(this)
+            root.addView(splash, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            splash.start()
+        }
         ticker.postDelayed({ bgReady = true; applyBackground() }, 500)   // draw the chat first, then the picture behind it
         refresh()
 
@@ -75,6 +83,48 @@ class NativeActivity : ChatActivity() {
                 }.view
             }
         }
+    }
+
+    companion object { private var splashShown = false; private const val DICTATE = 41 }
+
+    private var rowToChat = HashMap<Int, ChatMessage>()
+
+    /** Speech to text with the phone's own dialog; the words land in the message box. */
+    private fun addMicButton() {
+        val bar = input.parent as android.widget.LinearLayout
+        val d = resources.displayMetrics.density
+        val mic = android.widget.TextView(this)
+        mic.text = "🎤"
+        mic.textSize = 20f
+        mic.gravity = android.view.Gravity.CENTER
+        mic.contentDescription = "Speak a message"
+        mic.setOnClickListener {
+            val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            try { startActivityForResult(i, DICTATE) }
+            catch (_: Throwable) { android.widget.Toast.makeText(this, "No speech input on this phone", android.widget.Toast.LENGTH_SHORT).show() }
+        }
+        bar.addView(mic, bar.indexOfChild(input) + 1, android.widget.LinearLayout.LayoutParams((44 * d).toInt(), (50 * d).toInt()))
+    }
+
+    override fun onActivityResult(req: Int, res: Int, d: android.content.Intent?) {
+        super.onActivityResult(req, res, d)
+        if (req != DICTATE || res != RESULT_OK) return
+        val said = d?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return
+        input.setText((input.text.toString().trim() + " " + said).trim())
+        input.setSelection(input.text.length)
+    }
+
+    override fun onBubbleLong(row: Int, text: String) {
+        val m = rowToChat[row]
+        val items = if (m == null) arrayOf("Copy", "Read aloud") else arrayOf("Copy", "Read aloud", "Delete")
+        android.app.AlertDialog.Builder(this).setItems(items) { _, which ->
+            when (which) {
+                0 -> copyText(text)
+                1 -> brain.readAloud(text)
+                2 -> { store.update { it.copy(chat = it.chat.filterNot { c -> c === m || c == m }) }; refresh() }
+            }
+        }.show()
     }
 
     // ----- header buttons -----
@@ -113,6 +163,7 @@ class NativeActivity : ChatActivity() {
         val rows = JSONArray()
         var lastDay = ""
         var prev: ChatMessage? = null
+        rowToChat.clear()
         val now = System.currentTimeMillis()
         for ((i, m) in st.chat.withIndex()) {
             val (nd, label) = sepLabelFor(m.ts, lastDay, now)
@@ -121,6 +172,7 @@ class NativeActivity : ChatActivity() {
             val me = m.who == "me"
             val cont = prev != null && prev.who == m.who && m.ts - prev.ts < 120000
             val src = if (!me && i == st.chat.lastIndex && !brain.busy) (brain.sources ?: "") else ""
+            rowToChat[rows.length()] = m
             rows.put(JSONObject().put("k", "msg").put("me", me).put("cont", cont).put("typing", false).put("t", m.text).put("src", src))
             prev = m
         }
@@ -185,7 +237,7 @@ class NativeActivity : ChatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::store.isInitialized) { store.reload(); bgKey = ""; applyBackground() }
+        if (::store.isInitialized) { store.reload(); bgKey = ""; applyBackground(); brain.syncMessages() }
         ticker.removeCallbacks(dueTick)
         ticker.postDelayed(dueTick, 3000)
     }

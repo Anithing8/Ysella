@@ -103,10 +103,51 @@ class NativeBrain(
     }
 
     /** "Read replies aloud": speaks a reply with the chosen voice, the same way the web chat did. */
-    private fun speakAloud(text: String) {
+    fun readAloud(text: String) = speakAloud(text, true)
+
+    @Volatile private var refilling = false
+
+    /** Adds messages Ysella sent by notification, then writes more ahead of time if the store is low. */
+    fun syncMessages() {
+        try {
+            val arr = org.json.JSONArray(host.takeInbox().ifBlank { "[]" })
+            val got = (0 until arr.length()).map { arr.getJSONObject(it) }.map { it.optString("t") to it.optLong("ts") }
+            if (got.isNotEmpty()) {
+                store.update { s -> s.copy(
+                    chat = (s.chat + got.map { ChatMessage("ai", it.first, it.second) }).takeLast(80),
+                    sent = (s.sent + got.map { SentMessage(it.first, it.second) }).takeLast(3)) }
+                changed()
+            }
+        } catch (_: Throwable) {}
+        if (refilling) return
+        refilling = true
+        Thread {
+            try {
+                val st = store.state
+                val size = org.json.JSONObject(host.proactiveInfo()).optInt("bank")
+                val bank = object : BankStore {
+                    override fun readBank(): List<String> = List(size) { "" }
+                    override fun writeBank(items: List<String>) { host.setBank(org.json.JSONArray(items).toString()) }
+                }
+                val persona = buildPersona(PersonaSettings(
+                    name = st.name, styles = st.styles ?: emptyList(), custom = st.custom,
+                    tasks = st.tasks.map { PersonaTask(it.text, it.due, it.done) },
+                    facts = st.facts, notes = st.notes.map { TimestampedText(it.text, it.ts) },
+                    sent = st.sent.map { TimestampedText(it.text, it.ts) },
+                    about = st.about, summary = st.summary, len = st.len, emoji = st.emoji, lang = st.lang, spoken = false
+                ), System.currentTimeMillis(), TimeZone.getDefault(), Locale.getDefault())
+                val ai = AiClient { system, turns, user, maxTokens, _ -> askBlocking(system, turns, user, maxTokens, null).text }
+                val r = topUpBank(persona.prompt, st.name, st.proFreq, st.checkin.on, st.bankAt, true,
+                    System.currentTimeMillis(), bank, ai)
+                if (r.written) store.update { it.copy(bankAt = r.bankAt) }
+            } catch (_: Throwable) {} finally { refilling = false }
+        }.start()
+    }
+
+    private fun speakAloud(text: String, always: Boolean = false) {
         try {
             val st = store.state
-            if (!st.speak) return
+            if (!st.speak && !always) return
             val c = cleanSpeech(text)
             if (c.isBlank()) return
             val cfg = parseAiConfig(host.getAi())
